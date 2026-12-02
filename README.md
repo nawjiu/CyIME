@@ -4,7 +4,7 @@
   <a href="README.en.md">English</a> · <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
-> **这是 [nawjiu](https://github.com/nawjiu/CyIME) 的个人 fork**，在 `1.15.108` 上加了一个新功能：**小猫按键**——敲键盘的小猫（学「幸福输入法」那种），在「设置 › 按键效果 › 小猫按键」里打开。安装包见 [本 fork 的 Releases](https://github.com/nawjiu/CyIME/releases)，目前只有 debug 包，签名和正式版不同，装之前要先卸旧的。
+> **这是 [nawjiu](https://github.com/nawjiu/CyIME) 的个人 fork**，在官方 `1.15.109` 上加了一个新功能：**小猫按键**——敲键盘的小猫（学「幸福输入法」那种），在「设置 › 按键效果 › 小猫按键」里打开。安装包见 [本 fork 的 Releases](https://github.com/nawjiu/CyIME/releases)，目前只有 debug 包，签名和正式版不同，装之前要先卸旧的。
 
 **CyIME** 是 Cyletix 开发的 Android 输入法，基于 [Rime](https://rime.im/) 引擎，fork自Xime。中文拼音九键双拼五笔笔画仓颉注音英日西俄法德意越，离线语音手写拍照OCR识别，另有给听障人士用的实时字幕。
 
@@ -275,14 +275,14 @@ CyIME 输入法是我空闲时间制作的一款输入法, 遵循GPL协议, 所�
 
 如果它帮到了你, 愿意的话可以请我喝杯咖啡, 用来支付agent开销 模型训练和个人测试的时间开销, 感谢支持, 不打赏也完全没关系, 欢迎反馈问题, 同样是很大的支持
 
-我的[爱发电](https://afdian.com/a/cyletix)账号已通过认证。你可以在爱发电支持我，也可以用支付宝扫个人收款码，或用微信扫赞赏码。
+我的[爱发电](https://afdian.com/a/cyletix)账号已通过认证。你可以在爱发电支持我，也可以用支付宝或微信扫描对应的个人收款码。
 
 支付宝
 
 <img src="docs/images/alipay.jpg" alt="作者的支付宝个人收款码" width="240">
 
-微信赞赏
+微信支付
 
-<img src="docs/images/wechat-zanshang.png" alt="作者的微信赞赏码" width="240">
+<img src="docs/images/wechat-pay.png" alt="微信支付" width="240">
 
 海外也可以通过 [Ko-fi](https://ko-fi.com/cyletix) 支持我。

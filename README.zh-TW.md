@@ -4,7 +4,7 @@
   <a href="README.en.md">English</a> · <a href="README.md">简体中文</a>
 </p>
 
-> **這是 [nawjiu](https://github.com/nawjiu/CyIME) 的個人 fork**，在 `1.15.108` 上加了一個新功能：**小貓按鍵**——敲鍵盤的小貓（學「幸福輸入法」那種），在「設置 › 按鍵效果 › 小貓按鍵」裡打開。安裝包見 [本 fork 的 Releases](https://github.com/nawjiu/CyIME/releases)，目前只有 debug 包，簽名和正式版不同，裝之前要先卸舊的。
+> **這是 [nawjiu](https://github.com/nawjiu/CyIME) 的個人 fork**，在官方 `1.15.109` 上加了一個新功能：**小貓按鍵**——敲鍵盤的小貓（學「幸福輸入法」那種），在「設置 › 按鍵效果 › 小貓按鍵」裡打開。安裝包見 [本 fork 的 Releases](https://github.com/nawjiu/CyIME/releases)，目前只有 debug 包，簽名和正式版不同，裝之前要先卸舊的。
 
 **CyIME** 是 Cyletix 開發的 Android 輸入法，基於 [Rime](https://rime.im/) 引擎。中文拼音、雙拼、五筆、筆畫、倉頡、注音，日語、英文、西班牙語，手寫、語音、拍照識字都在本機完成，另有給聽障人士用的實時字幕。
 

@@ -4,7 +4,7 @@
   <a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
-> **This is a personal fork by [nawjiu](https://github.com/nawjiu/CyIME)**, adding one feature on top of `1.15.108`: **cat paws** — a little cat that presses the key you tap (in the spirit of 幸福输入法). Turn it on in "Settings › Key effects › Cat paws". Packages: [this fork's Releases](https://github.com/nawjiu/CyIME/releases). Debug build only — different signature, uninstall the official app first.
+> **This is a personal fork by [nawjiu](https://github.com/nawjiu/CyIME)**, adding one feature on top of the official `1.15.109`: **cat paws** — a little cat that presses the key you tap (in the spirit of 幸福输入法). Turn it on in "Settings › Key effects › Cat paws". Packages: [this fork's Releases](https://github.com/nawjiu/CyIME/releases). Debug build only — different signature, uninstall the official app first.
 
 **CyIME** is an Android input method made by Cyletix. It runs on the [Rime](https://rime.im/) engine. Chinese Pinyin, Shuangpin, Wubi, stroke, Cangjie and Zhuyin, plus Japanese, English and Spanish, handwriting, voice and photo text recognition all run on the device. It also has live captions for people who are hard of hearing.
 
@@ -120,15 +120,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) (Chinese): open an issue first, then a mi
 
 CyIME is free and open source, built in my spare time. If it helps you, you can buy me a coffee on [Ko-fi](https://ko-fi.com/cyletix). Bug reports are just as welcome.
 
-My [Afdian](https://afdian.com/a/cyletix) account is now verified. You can support me there or scan the Alipay payment code or the WeChat reward code below.
+My [Afdian](https://afdian.com/a/cyletix) account is now verified. You can support me there or scan the corresponding code below with Alipay or WeChat Pay.
 
 Alipay
 
 <img src="docs/images/alipay.jpg" alt="Author’s personal Alipay payment code" width="240">
 
-WeChat reward code
+WeChat Pay
 
-<img src="docs/images/wechat-zanshang.png" alt="Author’s WeChat reward code" width="240">
+<img src="docs/images/wechat-pay.png" alt="WeChat Pay" width="240">
 
 ## Credits
 

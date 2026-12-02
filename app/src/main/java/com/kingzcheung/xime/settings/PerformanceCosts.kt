@@ -72,6 +72,8 @@ object PerformanceCosts {
         KEY_GAP_LIGHT_SPACE("key_gap_light_space", "键缝动效：空格移光标"),
         // 听写时音量每 80 ms 报一次（VoiceRecognitionHandler），量化后的级数变了才重画一次，不走帧钟；没声音时不画。
         KEY_GAP_LIGHT_VOICE("key_gap_light_voice", "键缝动效：语音音量"),
+        // 小猫按键：每个键登记位置、旁观按下，按键后重画键上这一层约 0.35 秒；键本身不重画、不重组。
+        CAT_PAW("key_cat_paw", "小猫按键"),
         // 只换长按语言键弹出的东西，打字不经过它；照规矩登记，实测后才显示代价。
         LANGUAGE_KEY_IME_PICKER("language_key_ime_picker", "长按语言键切换输入法"),
         // 剪贴板读相册里的截图；只在有相册权限时算开着。测它的设备要先授权，否则 perf_cost_bench --skip recent_screenshots。
@@ -204,6 +206,7 @@ object PerformanceCosts {
             Item.TYPING_STATS -> com.kingzcheung.xime.stats.TypingStats.isEnabled(context)
             Item.DIGIT_PHRASES -> com.kingzcheung.xime.service.DigitPhrases.isEnabled(context)
             Item.BACKGROUND_MOTION -> BackgroundMotionPreferences.read(context).enabled
+            Item.CAT_PAW -> input.catPaw.enabled
             else -> false
         }
     }
@@ -286,6 +289,7 @@ object PerformanceCosts {
             Item.TYPING_STATS -> com.kingzcheung.xime.stats.TypingStats.setEnabled(context, on)
             Item.DIGIT_PHRASES -> com.kingzcheung.xime.service.DigitPhrases.setEnabled(context, on)
             Item.BACKGROUND_MOTION -> BackgroundMotionPreferences.setEnabled(context, on)
+            Item.CAT_PAW -> CatPawPreferences.setEnabled(prefs, on)
             else -> Unit
         }
     }

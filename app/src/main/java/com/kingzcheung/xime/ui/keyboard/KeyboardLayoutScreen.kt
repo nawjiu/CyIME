@@ -1,5 +1,6 @@
 package com.kingzcheung.xime.ui.keyboard
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
@@ -113,6 +114,10 @@ fun KeyboardLayoutScreen(
     CompositionLocalProvider(LocalKeyReleaseFeedback provides callbacks.onKeyRelease) {
     key(keyboardState) {
         key(uiState.swipeCancelEpoch) {
+            // 小猫按键：整块键盘一个猫爪画布，画在所有键上面（开关关着时是 null，不多挂任何东西）。
+            val catPawField = rememberCatPawField()
+            Box(Modifier) {
+            CompositionLocalProvider(LocalCatPaw provides catPawField) {
             when (keyboardState) {
             is KeyboardLayoutState.Chinese -> {
                 if (uiState.inputProfile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.KANA_KEYPAD) {
@@ -270,6 +275,9 @@ fun KeyboardLayoutScreen(
                 // 符号键盘已改为路由，此处不应到达
             }
         }
+            }
+                CatPawLayer(catPawField, Modifier.matchParentSize())
+            }
         }
     }
     }

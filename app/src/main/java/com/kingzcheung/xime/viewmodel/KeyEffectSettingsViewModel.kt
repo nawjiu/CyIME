@@ -15,6 +15,8 @@ data class KeyEffectUiState(
     val keyGlowEnabled: Boolean = false,
     val keyAnimationEnabled: Boolean = false,
     val gapLight: com.kingzcheung.xime.settings.KeyGapLightConfig = com.kingzcheung.xime.settings.KeyGapLightConfig(),
+    /** 小猫按键（默认关）。 */
+    val catPaw: com.kingzcheung.xime.settings.CatPawConfig = com.kingzcheung.xime.settings.CatPawConfig(),
     val soundVolume: Int = 50,
     val hapticMode: String = "following_system",
     val hapticOnKeyUp: Boolean = false,
@@ -35,6 +37,7 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
         keyGlowEnabled = KeyEffectPreferences.glowEnabled(SettingsPreferences.getPrefsPublic(context)),
         keyAnimationEnabled = KeyEffectPreferences.animationEnabled(SettingsPreferences.getPrefsPublic(context)),
         gapLight = com.kingzcheung.xime.settings.KeyGapLightPreferences.read(SettingsPreferences.getPrefsPublic(context)),
+        catPaw = com.kingzcheung.xime.settings.CatPawPreferences.read(SettingsPreferences.getPrefsPublic(context)),
         soundVolume = SettingsPreferences.getSoundVolume(context),
         hapticMode = SettingsPreferences.getHapticMode(context),
         hapticOnKeyUp = SettingsPreferences.isHapticOnKeyUp(context),
@@ -83,6 +86,18 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
     fun setGapLight(config: com.kingzcheung.xime.settings.KeyGapLightConfig) {
         com.kingzcheung.xime.settings.KeyGapLightPreferences.save(SettingsPreferences.getPrefsPublic(context), config)
         _uiState.update { it.copy(gapLight = config) }
+    }
+
+    /** 小猫按键总开关：开着时若还没选过样式，就用默认的小猫。 */
+    fun setCatPawEnabled(enabled: Boolean) {
+        com.kingzcheung.xime.settings.CatPawPreferences.setEnabled(SettingsPreferences.getPrefsPublic(context), enabled)
+        _uiState.update { it.copy(catPaw = it.catPaw.copy(enabled = enabled)) }
+    }
+
+    /** 小猫按键的细调项（样式、大小、透明度、速度、分项开关）。 */
+    fun setCatPaw(config: com.kingzcheung.xime.settings.CatPawConfig) {
+        com.kingzcheung.xime.settings.CatPawPreferences.save(SettingsPreferences.getPrefsPublic(context), config)
+        _uiState.update { it.copy(catPaw = config) }
     }
 
     fun setSoundEnabled(enabled: Boolean) {

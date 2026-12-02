@@ -43,6 +43,7 @@
         "key_gap_light_hold": {"keyMs": 0.1, "memoryMb": 0, "estimated": true, "note": "按住有长按的键时每帧重画，到长按生效为止"},
         "key_gap_light_space": {"keyMs": 0.0, "memoryMb": 0, "estimated": true, "note": "只在按住空格移光标、手指动的时候重画"},
         "key_gap_light_voice": {"keyMs": 0.0, "memoryMb": 0, "estimated": true, "note": "听写时音量变了才重画键缝这一层，每秒最多 12 次"},
+        "key_cat_paw": {"keyMs": 0.2, "memoryMb": 1, "estimated": true, "note": "按键后重画猫爪这一层约 0.35 秒，键本身不重画、不重组"},
         "language_key_ime_picker": {"keyMs": 0.0, "memoryMb": 0, "estimated": true},
         "recent_screenshots": {"keyMs": 0.0, "memoryMb": 1, "estimated": true},
         "hide_function_key_hints": {"keyMs": 0.0, "memoryMb": 0, "estimated": true},

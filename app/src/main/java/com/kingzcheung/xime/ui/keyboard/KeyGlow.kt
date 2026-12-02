@@ -75,7 +75,9 @@ internal fun Modifier.keyGlow(
     // 键缝动效：在键帽上登记位置、旁观按下；没开时是空的。放在键帽缩放之前，登记的是不缩放的位置。
     val gapSource = keyGapLightSource(gapLight, holdMillis = gapLightHoldMillis, trigger = gapLightTrigger,
         slideLit = slideLit == true)
-    if (!glowEnabled && !motionEnabled) return@composed this.then(gapSource).then(paintedCap)
+    // 小猫按键：同样在键帽上登记位置、旁观按下（见 CatPaw.kt）；没开时是空的。
+    val pawSource = keyCatPawSource()
+    if (!glowEnabled && !motionEnabled) return@composed this.then(pawSource).then(gapSource).then(paintedCap)
     // One coherent colour per press, as in the reference; overlapping squares
     // vary in brightness instead of mixing three unrelated theme colours.
     // 光色跟随主题强调色（相邻几种色相）；单色主题用带一点冷暖的中性光，不再是固定的七彩。
@@ -150,7 +152,7 @@ internal fun Modifier.keyGlow(
         scaleX = scale
         scaleY = scale
     } else Modifier
-    val painted = observed.then(gapSource).then(animatedCap).then(paintedCap)
+    val painted = observed.then(pawSource).then(gapSource).then(animatedCap).then(paintedCap)
     if (!glowEnabled) return@composed painted
     painted.drawWithCache {
         // A direction sector owns a disc-sized hit target, but its particles use one key's size.

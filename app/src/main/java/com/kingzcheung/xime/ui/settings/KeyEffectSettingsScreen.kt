@@ -346,7 +346,8 @@ fun KeyEffectSettingsContent(
             item {
                 KeyVisualEffectSettings(uiState.keyGlowEnabled, uiState.keyAnimationEnabled,
                     viewModel::setKeyGlowEnabled, viewModel::setKeyAnimationEnabled,
-                    uiState.gapLight, viewModel::setGapLightEnabled, viewModel::setGapLight)
+                    uiState.gapLight, viewModel::setGapLightEnabled, viewModel::setGapLight,
+                    uiState.catPaw, viewModel::setCatPawEnabled, viewModel::setCatPaw)
             }
         }
     }
@@ -359,6 +360,9 @@ internal fun KeyVisualEffectSettings(
     gapLight: com.kingzcheung.xime.settings.KeyGapLightConfig = com.kingzcheung.xime.settings.KeyGapLightConfig(),
     onGapLightChange: (Boolean) -> Unit = {},
     onGapLightConfigChange: (com.kingzcheung.xime.settings.KeyGapLightConfig) -> Unit = {},
+    catPaw: com.kingzcheung.xime.settings.CatPawConfig = com.kingzcheung.xime.settings.CatPawConfig(),
+    onCatPawEnabledChange: (Boolean) -> Unit = {},
+    onCatPawChange: (com.kingzcheung.xime.settings.CatPawConfig) -> Unit = {},
 ) {
     SettingsSection(title = "按键视觉效果", content = {
         Column(Modifier.padding(16.dp)) {
@@ -372,17 +376,24 @@ internal fun KeyVisualEffectSettings(
                 gapLight.enabled, onGapLightChange, com.kingzcheung.xime.settings.PerformanceCosts.Item.KEY_GAP_LIGHT)
             if (gapLight.enabled) KeyGapLightDetailSettings(gapLight, onGapLightConfigChange)
             Spacer(Modifier.height(12.dp))
+            KeyVisualEffectToggle("小猫按键", "按一下键，小猫伸爪子按在上面。",
+                catPaw.enabled, onCatPawEnabledChange, com.kingzcheung.xime.settings.PerformanceCosts.Item.CAT_PAW)
+            if (catPaw.enabled) CatPawDetailSettings(catPaw, onCatPawChange)
+            Spacer(Modifier.height(12.dp))
             Text("默认按本机性能推荐。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             Text("点按下方按键预览", style = MaterialTheme.typography.labelMedium)
             val preview = rememberKeyboardInputPreferences().copy(
-                keyGlowEnabled = glowEnabled, keyAnimationEnabled = animationEnabled, gapLight = gapLight)
+                keyGlowEnabled = glowEnabled, keyAnimationEnabled = animationEnabled, gapLight = gapLight,
+                catPaw = catPaw)
             CompositionLocalProvider(LocalKeyboardInputPreferences provides preview,
                 LocalKeyCornerRadius provides KeysConfigHelper.getKeyboardKeyConfig().cornerRadius.dp) {
                 // 预览也带键缝光层：和键盘上一样画在键帽底下，从这四个键的键缝里露出来。
                 val gapLightField = rememberKeyGapLight()
-                CompositionLocalProvider(LocalKeyGapLight provides gapLightField) {
+                val catPawField = rememberCatPawField()
+                CompositionLocalProvider(LocalKeyGapLight provides gapLightField,
+                    LocalCatPaw provides catPawField) {
                     Box(Modifier.fillMaxWidth().height(56.dp)) {
                         KeyGapLightLayer(gapLightField, Modifier.matchParentSize())
                         Row(Modifier.fillMaxSize()) {
@@ -393,6 +404,8 @@ internal fun KeyVisualEffectSettings(
                             ActionKeyButton("删除", {}, MaterialTheme.colorScheme.primaryContainer,
                                 MaterialTheme.colorScheme.onPrimaryContainer, Modifier.weight(1f))
                         }
+                        // 小猫画在最上面：点这几个键就能看到爪子按下来。
+                        CatPawLayer(catPawField, Modifier.matchParentSize())
                     }
                 }
             }
@@ -475,6 +488,78 @@ private fun KeyGapLightDetailSettings(
         KeyGapLightEventToggle("长按进度", "按住时沿键边显示进度", config.hold, com.kingzcheung.xime.settings.PerformanceCosts.Item.KEY_GAP_LIGHT_HOLD) { onChange(config.copy(hold = it)) }
         KeyGapLightEventToggle("空格移光标", "滑动空格移动光标时的光效", config.space, com.kingzcheung.xime.settings.PerformanceCosts.Item.KEY_GAP_LIGHT_SPACE) { onChange(config.copy(space = it)) }
         KeyGapLightEventToggle("语音音量", "说话时键缝显示音量", config.voice, com.kingzcheung.xime.settings.PerformanceCosts.Item.KEY_GAP_LIGHT_VOICE) { onChange(config.copy(voice = it)) }
+    }
+}
+
+/**
+ * 小猫按键的细调项：样式、三条滑条、三个分项开关。改了立即生效，上面的预览行可以直接点着看。
+ * 画法见 [com.kingzcheung.xime.ui.keyboard.CatPawLayer]。
+ */
+@Composable
+private fun CatPawDetailSettings(
+    config: com.kingzcheung.xime.settings.CatPawConfig,
+    onChange: (com.kingzcheung.xime.settings.CatPawConfig) -> Unit,
+) {
+    val ranges = com.kingzcheung.xime.settings.CatPawPreferences
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text("样式", style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
+        val rowHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
+            HAPTIC_CARD_TEXT_HEIGHT.toDp() + MaterialTheme.typography.bodyMedium.lineHeight.toDp()
+        } + 4.dp + 32.dp + 6.dp + 4.dp
+        Row(Modifier.fillMaxWidth().height(maxOf(96.dp, rowHeight)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                com.kingzcheung.xime.settings.CatPawStyle.CAT to ("^._.^" to "小猫伸爪"),
+                com.kingzcheung.xime.settings.CatPawStyle.PAW to ("●" to "肉垫"),
+                com.kingzcheung.xime.settings.CatPawStyle.PRINT to ("○" to "爪印"),
+            ).forEach { (style, art) ->
+                IllustratedChoiceCard(style.title, config.style == style,
+                    onClick = { onChange(config.copy(style = style)) },
+                    modifier = Modifier.weight(1f), tag = "cat-paw-style:${style.id}") {
+                    val primary = MaterialTheme.colorScheme.primary
+                    Text(art.first, fontSize = 16.sp, lineHeight = 22.sp, color = primary, maxLines = 1)
+                    Spacer(Modifier.height(4.dp))
+                    Text(art.second, fontSize = 12.sp, lineHeight = 16.sp, color = primary, maxLines = 1)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        KeyGapLightSlider("大小", "${config.sizePercent}%", config.sizePercent.toFloat(),
+            ranges.SIZE_RANGE.first.toFloat()..ranges.SIZE_RANGE.last.toFloat(),
+            ranges.SIZE_RANGE.last - ranges.SIZE_RANGE.first - 1) {
+            onChange(config.copy(sizePercent = Math.round(it)))
+        }
+        KeyGapLightSlider("不透明度", "${Math.round(config.opacity * 100)}%", config.opacity, ranges.OPACITY_RANGE, 6) {
+            onChange(config.copy(opacity = it))
+        }
+        KeyGapLightSlider("速度", "%.2f 倍".format(config.speed), config.speed, ranges.SPEED_RANGE, 5) {
+            onChange(config.copy(speed = it))
+        }
+        Text("调大更明显，也更耗电。", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+        CatPawOptionRow("粉色肉垫", "肉垫用粉色，关掉就跟主题强调色走。", config.pinkPads) {
+            onChange(config.copy(pinkPads = it))
+        }
+        CatPawOptionRow("按住时压着", "按住不放时爪子一直压在键上，松手才收回。", config.hold) {
+            onChange(config.copy(hold = it))
+        }
+        CatPawOptionRow("留爪印", "松手后在键上留一个爪印，很快淡掉。", config.mark) {
+            onChange(config.copy(mark = it))
+        }
+    }
+}
+
+/** 小猫按键的分项开关：标题、一行说明、右侧 Switch（分项不再单独计代价，总开销记在总开关上）。 */
+@Composable
+private fun CatPawOptionRow(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

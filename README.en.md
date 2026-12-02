@@ -4,6 +4,8 @@
   <a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
+> **This is a personal fork by [nawjiu](https://github.com/nawjiu/CyIME)**, adding one feature on top of the official `1.15.109`: **cat paws** — a little cat that presses the key you tap (in the spirit of 幸福输入法). Turn it on in "Settings › Key effects › Cat paws". Packages: [this fork's Releases](https://github.com/nawjiu/CyIME/releases). Debug build only — different signature, uninstall the official app first.
+
 **CyIME** is an Android input method made by Cyletix. It runs on the [Rime](https://rime.im/) engine. Chinese Pinyin, Shuangpin, Wubi, stroke, Cangjie and Zhuyin, plus Japanese, English and Spanish, handwriting, voice and photo text recognition all run on the device. It also has live captions for people who are hard of hearing.
 
 ## Highlights
@@ -19,7 +21,7 @@
 
 Requires Android 9.0 (API 28) or later. Packages are ARM64 only.
 
-1. Download from [Releases](https://github.com/Cyletix/CyIME/releases) or [ModelScope](https://www.modelscope.cn/models/Cyletix/cyime-model/files) (mainland China, `app/<version>/` folder). Both packages are built from the same source and differ only in the bundled offline models:
+1. Download from [Releases](https://github.com/nawjiu/CyIME/releases) or [ModelScope](https://www.modelscope.cn/models/Cyletix/cyime-model/files) (mainland China, `app/<version>/` folder). Both packages are built from the same source and differ only in the bundled offline models:
    - **Lite** `CyIME-<version>-arm64-v8a.apk`: no voice, handwriting or prediction models; download them in "Extensions › Models" when needed.
    - **Full** `CyIME-<version>-full-arm64-v8a.apk`: bundles the SenseVoice voice model, handwriting, speaker, prediction and 9-key phrase models, so it works offline right away. The streaming Paraformer model is not bundled; download it in the app if you want text while you speak.
 2. Enable **CyIME** in the system settings and make it the current keyboard.

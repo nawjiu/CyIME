@@ -819,6 +819,7 @@ private fun T9KeyboardContent(
                 onSwipeUp = { onKeyPress("clear_all") },
                 onSwipeDown = { onKeyPress("undo_clear") },
                 distanceDelete = true,
+                catMascot = true,
                 onSwipeStateChange = { state, bounds ->
                     onSwipeStateChange?.invoke(state, bounds)
                 },

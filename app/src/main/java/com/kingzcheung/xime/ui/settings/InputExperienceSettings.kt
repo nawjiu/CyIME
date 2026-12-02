@@ -155,6 +155,19 @@ internal fun InputExperienceSettings(
             val clearSwipe = if (settings.deleteSwipeReversed) "上滑" else "下滑"
             val undoSwipe = if (settings.deleteSwipeReversed) "下滑" else "上滑"
             divider()
+            // 删除键换成小黑（彩蛋）：只换键面怎么画，删除行为一点不变；默认关。
+            Row(Modifier.settingsSearchAnchor("删除键换成小黑", bleed = 16.dp, bleedVertical = 6.dp).fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("删除键换成小黑", style = MaterialTheme.typography.titleSmall)
+                    Text("键面换成一只小黑猫：待机会眨眼、偶尔扭头，按下时探身去按；删除、连删、滑动都不变",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = com.kingzcheung.xime.settings.rememberCatDeleteKeyEnabled(),
+                    colors = settingsSwitchColors(), modifier = Modifier.testTag("cat-delete-key"),
+                    onCheckedChange = { com.kingzcheung.xime.settings.CatDeleteKeyPreferences.setEnabled(context, it) })
+            }
+            divider()
             Row(Modifier.settingsSearchAnchor("左右滑动删除", bleed = 16.dp, bleedVertical = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("左右滑动删除", style = MaterialTheme.typography.titleSmall)

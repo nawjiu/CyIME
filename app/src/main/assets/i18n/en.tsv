@@ -4112,3 +4112,5 @@ Rime 官方五笔86，支持拼音反查。	Official Rime Wubi 86 with pinyin lo
 ，其中 {0} 个没写拼音，按内置词库注上	; {0} had no pinyin and were read from the built-in dictionary
 ，{0} 个单字内置词库里已有	; {0} single characters are already in the built-in dictionary
 ，跳过 {0} 行（读不出拼音）	, {0} lines skipped (no pinyin could be found)
+删除键换成小黑	Cat on the delete key
+键面换成一只小黑猫：待机会眨眼、偶尔扭头，按下时探身去按；删除、连删、滑动都不变	Swap the keycap for a little black cat: it blinks and glances around when idle, then leans in to press. Delete, hold-to-repeat and swipes all work the same

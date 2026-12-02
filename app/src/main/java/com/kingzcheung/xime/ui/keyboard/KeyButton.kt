@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.kingzcheung.xime.settings.ButtonLayout
+import com.kingzcheung.xime.settings.rememberCatDeleteKeyEnabled
 import com.kingzcheung.xime.util.CharInfo
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -1173,6 +1174,8 @@ fun SwipeableIconKeyButton(
     distanceDelete: Boolean = false,
     /** 删除键：按住连删按「长按删除速度」。会左右滑动删除的键都是删除键；手写的删除键不接滑动，单独标。 */
     deleteKey: Boolean = distanceDelete,
+    /** 删除键键面换成小黑（见 [CatDeleteKeyMascot]）：只改画法，按键行为一点不动。 */
+    catMascot: Boolean = false,
     /** 键缝动效：删除键往里收，其余功能键按下亮；九键合并的大回车传 SWEEP，和普通回车一样。 */
     gapLight: GapLightKind = if (deleteKey) GapLightKind.PULL else GapLightKind.PRESS,
 ) {
@@ -1202,6 +1205,9 @@ fun SwipeableIconKeyButton(
     val liveBounds = remember { LiveBounds() }
     val keyLabelFontFamily = AppFonts.keyLabelFontFamily
     val density = LocalDensity.current
+    // 删除键换成小黑：开关关着时这里是 false，键面和平常一模一样。
+    val catEnabled = rememberCatDeleteKeyEnabled()
+    val catOn = catMascot && catEnabled
 
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
     val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled) {
@@ -1299,19 +1305,22 @@ fun SwipeableIconKeyButton(
         Box(Modifier.fillMaxSize().graphicsLayer {
             alpha = 1f - (flickPreview?.progress ?: 0f)
         }, contentAlignment = Alignment.Center) {
-        Icon(
-            painter = icon,
-            contentDescription = null,
-            tint = feedbackColors.foreground,
-            modifier = Modifier.size(renderedIconSize)
-        )
+        // 小黑顶掉了退格图标，键帽底色不动，一眼还看得出这是删除键。
+        if (!catOn) {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = feedbackColors.foreground,
+                modifier = Modifier.size(renderedIconSize)
+            )
+        }
         
         // Like a character key's corner hint: the hint itself becomes the moving label.
         // A half-hexagon edge key has no corner left for it, and a short key has no room above
         // the icon; the swipe still works.
         // 「功能键不显示提示字」只藏这行字，滑动和滑动时的预览照旧（GitHub #60）。
         if (!swipeText.isNullOrEmpty() && flickPreview?.text != swipeText && honeycombEdge == null && hintFits &&
-            !LocalKeyboardInputPreferences.current.hideFunctionKeyHints) {
+            !catOn && !LocalKeyboardInputPreferences.current.hideFunctionKeyHints) {
             Text(
                 text = punctuationKeyLabel(swipeText),
                 color = keyHintColor(iconColor, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
@@ -1323,6 +1332,10 @@ fun SwipeableIconKeyButton(
                 modifier = Modifier.offset(y = -hintOffset),
                 fontFamily = keyLabelFontFamily
             )
+        }
+        // 小黑画在键帽里、图标的位置上；跟着 isPressed 探身去按（滑动时和图标一起淡出）。
+        if (catOn) {
+            CatDeleteKeyMascot(pressed = isPressed, modifier = Modifier.matchParentSize())
         }
         }
         flickPreview?.let {

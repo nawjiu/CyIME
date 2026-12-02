@@ -4,6 +4,8 @@
   <a href="README.en.md">English</a> · <a href="README.md">简体中文</a>
 </p>
 
+> **這是 [nawjiu](https://github.com/nawjiu/CyIME) 的個人 fork**，在 `1.15.108` 上加了一個新功能：**小貓按鍵**——敲鍵盤的小貓（學「幸福輸入法」那種），在「設置 › 按鍵效果 › 小貓按鍵」裡打開。安裝包見 [本 fork 的 Releases](https://github.com/nawjiu/CyIME/releases)，目前只有 debug 包，簽名和正式版不同，裝之前要先卸舊的。
+
 **CyIME** 是 Cyletix 開發的 Android 輸入法，基於 [Rime](https://rime.im/) 引擎。中文拼音、雙拼、五筆、筆畫、倉頡、注音，日語、英文、西班牙語，手寫、語音、拍照識字都在本機完成，另有給聽障人士用的實時字幕。
 
 ## 亮點
@@ -19,7 +21,7 @@
 
 要求 Android 9.0（API 28）及以上，安裝包只有 ARM64。
 
-1. 在 [Releases](https://github.com/Cyletix/CyIME/releases) 或[魔搭](https://www.modelscope.cn/models/Cyletix/cyime-model/files)（中國大陸，`app/<版本>/` 資料夾）下載安裝包，兩個包源碼相同，只差帶不帶離線模型：
+1. 在 [Releases](https://github.com/nawjiu/CyIME/releases) 或[魔搭](https://www.modelscope.cn/models/Cyletix/cyime-model/files)（中國大陸，`app/<版本>/` 資料夾）下載安裝包，兩個包源碼相同，只差帶不帶離線模型：
    - **輕量版** `CyIME-<版本>-arm64-v8a.apk`：不帶語音、手寫、聯想模型，需要時在「擴展 › 模型」下載。
    - **完整版** `CyIME-<版本>-full-arm64-v8a.apk`：內置 SenseVoice 語音、手寫、聲紋、聯想模型和九鍵詞組模型，裝上就能離線用。邊說邊出字的 Paraformer 不內置，需要時在應用裡下載。
 2. 安裝後在系統設置裡啟用 **CyIME**，並把它設為當前輸入法。

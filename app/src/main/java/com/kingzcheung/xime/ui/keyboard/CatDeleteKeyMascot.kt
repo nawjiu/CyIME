@@ -42,11 +42,7 @@ import kotlin.random.Random
  * 头部的朝向用动作表里原生的转头序列做淡入淡出：turn 是 0~4 的连续量，相邻两帧按
  * 小数部分混合，所以转过头不会「一格一格跳」，也不会因为某帧略歪而接不上。
  */
-private const val FRAME_IDLE = 0
-private const val FRAME_LOOK1 = 1
-private const val FRAME_LOOK2 = 2
-private const val FRAME_LOOK3 = 3
-private const val FRAME_LOOK4 = 4
+// 帧表：0..4 是转头序列（待机 → 越转越侧），5、6 是眨眼那两帧。
 private const val FRAME_HALF = 5
 private const val FRAME_SHUT = 6
 
@@ -142,9 +138,9 @@ internal fun CatDeleteKeyMascot(pressed: Boolean, modifier: Modifier = Modifier)
 
     Canvas(modifier) {
         if (size.width <= 0f || size.height <= 0f) return@Canvas
-        var drawH = size.height * 0.95f
+        var drawH = size.height * 0.86f
         var drawW = drawH * frames[0].width / frames[0].height
-        val maxW = size.width * 0.95f
+        val maxW = size.width * 0.92f
         if (drawW > maxW) {
             drawW = maxW
             drawH = drawW * frames[0].height / frames[0].width
@@ -152,7 +148,7 @@ internal fun CatDeleteKeyMascot(pressed: Boolean, modifier: Modifier = Modifier)
         // 探身时整只往键的方向（右下）压过去一点，再轻微下蹲。
         val squash = 1f - r * 0.035f + bob.value * 0.012f
         val cx = size.width / 2f + r * size.width * 0.045f
-        val bottom = size.height - size.height * 0.02f + r * size.height * 0.015f
+        val bottom = size.height - size.height * 0.04f + r * size.height * 0.015f
         val top = bottom - drawH * squash
         val left = cx - drawW / 2f
 

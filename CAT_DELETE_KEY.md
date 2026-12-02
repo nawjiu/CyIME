@@ -1,5 +1,7 @@
 # 删除键上的小黑（Cat on the delete key）
 
+![删除键上的小黑](docs/cat-delete-key.png)
+
 这个 fork 在 CyIME 上加了一个彩蛋：**把删除键的键面换成一只小黑猫**。默认关闭，在
 「设置 › 按键与手势 › 删除键」里打开。
 

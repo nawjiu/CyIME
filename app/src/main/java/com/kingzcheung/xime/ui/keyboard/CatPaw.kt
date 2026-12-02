@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -76,14 +78,15 @@ private const val CAT_PAW_DROP_HEIGHT = 3.2f
 /** 肉垫的粉色。主题强调色偏暗时有它才像猫爪。 */
 private val CatPawPink = Color(0xFFFF9DB4)
 
-/** 猫身子和头的奶白色：比纯白软一点，深色主题上也亮得出来。 */
-private val CatBody = Color(0xFFFDFBF7)
+/** 小黑猫的毛色（罗小黑那种）：几乎纯黑，带一点点冷色。 */
+private val CatFur = Color(0xFF1C1C22)
 
-/** 五官、描边用的深色。 */
-private val CatOutline = Color(0xFF3A2A2E)
+/** 毛的亮边：深色键盘上也能看出轮廓。 */
+private val CatFurEdge = Color(0xFF7A7A88).copy(alpha = .40f)
 
-/** 身体、耳朵、头的浅描边：白猫贴在浅色键盘上也不糊成一团。 */
-private val CatOutlineSoft = Color(0xFF3A2A2E).copy(alpha = .22f)
+/** 眼睛的白，瞳孔和鼻子的近黑。 */
+private val CatEyeWhite = Color(0xFFFFFFFF)
+private val CatEyeDark = Color(0xFF0E0E12)
 
 @Stable
 internal class CatPawField {
@@ -96,6 +99,12 @@ internal class CatPawField {
     /** 还有爪子或爪印在走：有它才向系统要帧，停下来以后不占主线程。 */
     var running by mutableStateOf(false)
         private set
+
+    /** 眨眼：0 睁着，1 闭上。只有猫蹲在角上、没按键的时候才眨（见 [CatPawLayer]）。 */
+    var blink by mutableFloatStateOf(0f)
+
+    /** 现在有手指按着、爪子还没收回去。 */
+    internal val busy: Boolean get() = paws.any { !it.released }
 
     private class Paw(val token: Any) {
         /** 起落时间（帧钟）；-1 = 还没到第一帧。 */
@@ -228,13 +237,15 @@ internal class CatPawField {
                 if (fade > 0f) drawPrint(mark.rect.center, unitOf(mark.rect) * scale, padColor, fade)
             }
             if (config.style == CatPawStyle.CAT) {
-                // 猫蹲在角上不动，按键时从它身上伸一条前腿到那个键上（手臂画在身体之前，根部被身体挡住）。
+                // 黑猫趴在键盘上沿：只露头和两只前爪。按哪个键，离得近的那只前爪伸过去按，另一只继续扒着边。
                 val radius = catRadius(size) * scale
-                val head = catAnchor(size, radius, config.corner)
+                val home = catAnchor(size, radius, config.corner)
                 val towardKeyboard = if (config.corner == CatPawCorner.LEFT_TOP) 1f else -1f
-                val shoulder = Offset(head.x + towardKeyboard * radius * .48f, head.y + radius * 1.15f)
-                var pressing = false
-                var pressingReach = 0f
+                // 先把这一帧几条伸出去的腿算完：头的朝向要按「按得最实的那个键」定。
+                var pressing = 0f
+                var goalX = home.x
+                var bestReach = -1f
+                val reaches = ArrayList<Reach>(paws.size)
                 paws.forEach { paw ->
                     val rect = spotRect(paw.token) ?: return@forEach
                     val start = if (paw.start < 0L) frame else paw.start
@@ -244,20 +255,27 @@ internal class CatPawField {
                     else ((frame - paw.releaseAt).toFloat() / retractNanos).coerceIn(0f, 1f)
                     val reach = (eased * (1f - retract)).coerceIn(0f, 1f)
                     val alpha = opacity * (.45f + .55f * eased) * (1f - retract)
-                    if (alpha <= 0f || reach <= 0f) return@forEach
-                    if (retract < 1f) {
-                        pressing = true
-                        pressingReach = max(pressingReach, reach)
+                    if (alpha > 0f && reach > 0f) {
+                        reaches += Reach(rect.center, reach, alpha)
+                        if (reach > bestReach) {
+                            bestReach = reach
+                            goalX = rect.center.x
+                        }
+                        if (retract < 1f) pressing = max(pressing, reach)
                     }
-                    val target = rect.center
-                    val hand = Offset(
-                        shoulder.x + (target.x - shoulder.x) * reach,
-                        shoulder.y + (target.y - shoulder.y) * reach,
-                    )
-                    drawCatArm(shoulder, hand, radius, CatBody, CatOutlineSoft, padColor, alpha,
-                        min(rect.width, rect.height) * .27f * scale)
                 }
-                drawCatBody(head, radius, towardKeyboard, padColor, opacity, pressing, pressingReach)
+                // 头朝按的那个键偏过去、低一点（「低头看自己的爪子」）。
+                val tilt = ((goalX - home.x) / (radius * 6f)).coerceIn(-1f, 1f)
+                val head = Offset(home.x + tilt * radius * .34f, home.y + radius * .12f * pressing)
+                val shoulder = Offset(head.x + towardKeyboard * radius * .46f, head.y + radius * 1.30f)
+                reaches.forEach { reach ->
+                    val hand = Offset(
+                        shoulder.x + (reach.target.x - shoulder.x) * reach.progress,
+                        shoulder.y + (reach.target.y - shoulder.y) * reach.progress,
+                    )
+                    drawHangingArm(shoulder, hand, radius, padColor, reach.alpha)
+                }
+                drawHangingCat(head, radius, towardKeyboard, padColor, opacity, blink, tilt, pressing)
             } else {
                 paws.forEach { paw ->
                     val rect = spotRect(paw.token) ?: return@forEach
@@ -302,9 +320,25 @@ internal fun rememberCatPawField(): CatPawField? {
 internal fun CatPawLayer(field: CatPawField?, modifier: Modifier = Modifier) {
     if (field == null) return
     val accent = LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary
+    val catStyle = LocalKeyboardInputPreferences.current.catPaw.style
     LaunchedEffect(field) {
         snapshotFlow { field.running }.collect { running ->
             if (running) while (field.running) withFrameNanos { field.advance(it) }
+        }
+    }
+    // 待机时偶尔眨一下眼：只在「挂角小猫」下、并且没有手指按着的时候眨；
+    // 不按键的日子只在眨眼那几十毫秒里重画这一层，平时一帧都不出。
+    LaunchedEffect(field, catStyle) {
+        if (catStyle != CatPawStyle.CAT) {
+            field.blink = 0f
+            return@LaunchedEffect
+        }
+        while (true) {
+            kotlinx.coroutines.delay(kotlin.random.Random.nextLong(2800, 6400))
+            if (field.busy) continue
+            field.blink = 1f
+            kotlinx.coroutines.delay(95)
+            field.blink = 0f
         }
     }
     Spacer(modifier
@@ -339,7 +373,7 @@ internal fun keyCatPawSource(): Modifier {
 
 /**
  * 键上那种小爪子（「肉垫」和「爪印」两种样式）：[center] 是爪垫中心，[unit] 是参考半径。
- * 「挂角小猫」不走这里，见 [drawCatArm]、[drawCatBody]。
+ * 「挂角小猫」不走这里，见 [drawHangingArm]、[drawHangingCat]。
  */
 private fun DrawScope.drawPawGlyph(
     center: Offset,
@@ -357,130 +391,123 @@ private fun DrawScope.drawPawGlyph(
     }
 }
 
-/** 猫蹲在角上时，头中心到角上留多少：先算头半径（键盘短边的 10%），再按百分比缩放。 */
+/** 猫趴在键盘上沿时，头半径：键盘短边的 10%，再乘设置里的百分比。 */
 private fun catRadius(size: Size): Float = min(size.width, size.height) * .10f
 
-/** 猫头中心：贴着自己那个角，留出耳朵的位置（耳朵顶正好压在键盘边上）。 */
+/**
+ * 猫头中心：趴在键盘上沿，耳朵尖刚好压在顶边以内（不然最上面那只耳朵会被键盘边界裁掉）。
+ * 离自己那一侧留一个头半径多一点的边距。
+ */
 private fun catAnchor(size: Size, radius: Float, corner: CatPawCorner): Offset {
-    val pad = radius * .18f
-    val x = if (corner == CatPawCorner.LEFT_TOP) pad + radius * 1.02f
-    else size.width - pad - radius * 1.02f
-    return Offset(x, pad + radius * 1.5f)
+    val margin = radius * 1.15f
+    val x = if (corner == CatPawCorner.LEFT_TOP) margin else size.width - margin
+    return Offset(x, radius * 1.42f)
 }
 
+/** 这一帧一条伸出去的前腿：目标点、伸到几成、亮度。 */
+private class Reach(val target: Offset, val progress: Float, val alpha: Float)
+
 /**
- * 一条前腿：从肩膀 [shoulder] 伸到 [hand]。中间往下鼓一点，看着像真的在够那个键；
- * 先画一圈浅浅的描边再画奶白色的腿，浅色键盘上也看得见。
+ * 一条伸出去按键盘的前腿：从肩膀 [shoulder] 到 [hand]，黑色粗线，末端一只肉垫。
+ * 先描一圈亮边，深色键盘上腿和背景也分得清。
  */
-private fun DrawScope.drawCatArm(
+private fun DrawScope.drawHangingArm(
     shoulder: Offset,
     hand: Offset,
     radius: Float,
-    body: Color,
-    outline: Color,
     padColor: Color,
     alpha: Float,
-    pawUnit: Float,
 ) {
     val width = radius * .44f
     val mid = Offset((shoulder.x + hand.x) / 2f, (shoulder.y + hand.y) / 2f)
-    // 手比肩底的时候鼓得少一点，免得太长一条弧。
-    val sag = if (hand.y > shoulder.y) width * .55f else width * 1.6f
+    val sag = if (hand.y > shoulder.y) width * .45f else width * 1.5f
     val control = Offset(mid.x, mid.y + sag)
     val arm = Path().apply {
         moveTo(shoulder.x, shoulder.y)
         quadraticBezierTo(control.x, control.y, hand.x, hand.y)
     }
-    drawPath(arm, outline.copy(alpha = alpha * .55f), style = Stroke(width * 1.3f, cap = StrokeCap.Round))
-    drawPath(arm, body.copy(alpha = alpha), style = Stroke(width, cap = StrokeCap.Round))
-    drawPad(hand, pawUnit, padColor, outline, alpha)
+    drawPath(arm, CatFurEdge.copy(alpha = alpha * .45f), style = Stroke(width * 1.35f, cap = StrokeCap.Round))
+    drawPath(arm, CatFur.copy(alpha = alpha), style = Stroke(width, cap = StrokeCap.Round))
+    // 爪子按在键上：黑毛里露出的一点粉肉垫。
+    drawPad(hand, radius * .32f, padColor, CatFur, alpha)
 }
 
 /**
- * 蹲在角上的那只猫：尾巴、身体、两只前爪、耳朵、头、五官。
- * [towardKeyboard] 是朝键盘中间的方向（右上角的猫是 -1），尾巴往反方向翘；
- * [pressing] 时整只猫往下压一点点，像真的在用力按。
+ * 趴在键盘上沿的小黑猫：只画头和两只前爪，身子在键盘外面（不画）。
+ * [towardKeyboard] 是朝键盘中间的方向（右上角的猫是 -1）；[tilt] 是头偏过去的方向（-1..1）；
+ * [pressing] 是「正按着实」的强度，越大脖子压得越短；[blink] 1 = 闭眼。
  */
-private fun DrawScope.drawCatBody(
+private fun DrawScope.drawHangingCat(
     headCentre: Offset,
     radius: Float,
     towardKeyboard: Float,
     padColor: Color,
     alpha: Float,
-    pressing: Boolean,
-    pressStrength: Float,
+    blink: Float,
+    tilt: Float,
+    pressing: Float,
 ) {
-    val sink = if (pressing) radius * .06f * pressStrength.coerceIn(0f, 1f) else 0f
-    val head = Offset(headCentre.x, headCentre.y + sink)
-    val bodyWidth = radius * 1.38f
-    val bodyHeight = radius * 1.5f
-    val bodyTop = head.y + radius * .52f
-    val bodyLeft = head.x - bodyWidth / 2f
-    // 尾巴：从身体背后绕出来，末端翘一下。
-    val tail = Path().apply {
-        moveTo(head.x - towardKeyboard * bodyWidth * .30f, bodyTop + bodyHeight * .58f)
-        quadraticBezierTo(
-            head.x - towardKeyboard * bodyWidth * 1.02f, bodyTop + bodyHeight * .78f,
-            head.x - towardKeyboard * bodyWidth * .92f, bodyTop + bodyHeight * .18f,
-        )
-    }
-    drawPath(tail, CatOutlineSoft.copy(alpha = alpha * .5f), style = Stroke(radius * .46f, cap = StrokeCap.Round))
-    drawPath(tail, CatBody.copy(alpha = alpha), style = Stroke(radius * .34f, cap = StrokeCap.Round))
-    // 身体（坐着的一团）。
-    drawRoundRect(
-        CatBody.copy(alpha = alpha),
-        topLeft = Offset(bodyLeft, bodyTop),
-        size = Size(bodyWidth, bodyHeight),
-        cornerRadius = CornerRadius(bodyWidth / 2.1f, bodyHeight / 2.3f),
-    )
-    // 两只前爪踩在身前。
-    val frontPawW = bodyWidth * .30f
-    val frontPawH = bodyHeight * .26f
-    listOf(-.36f, .06f).forEach { dx ->
-        drawOval(padColor.copy(alpha = alpha),
-            Offset(head.x + bodyWidth * dx, bodyTop + bodyHeight * .60f), Size(frontPawW, frontPawH))
-    }
-    // 耳朵先画，脸盖在上面。
-    val earPath = Path()
-    listOf(-1f, 1f).forEach { side ->
-        earPath.apply {
-            moveTo(head.x + side * radius * .18f, head.y - radius * .78f)
-            lineTo(head.x + side * radius * .72f, head.y - radius * 1.44f)
-            lineTo(head.x + side * radius * .88f, head.y - radius * .40f)
-            close()
-        }
-        drawPath(earPath, CatBody.copy(alpha = alpha))
-        drawPath(earPath, CatOutlineSoft.copy(alpha = alpha * .55f),
-            style = Stroke(max(1f, radius * .07f), join = StrokeJoin.Round))
-        earPath.reset()
-    }
-    drawCircle(CatBody.copy(alpha = alpha), radius, head)
-    drawCircle(CatOutlineSoft.copy(alpha = alpha * .5f), radius, head,
-        style = Stroke(max(1f, radius * .06f)))
-    // 眼睛（带一点高光，深色主题下也看得清）。
-    val eyeY = head.y - radius * .06f
-    val eyeR = radius * .17f
-    listOf(-.36f, .36f).forEach { dx ->
-        drawCircle(CatOutline.copy(alpha = alpha), eyeR, Offset(head.x + radius * dx, eyeY))
-        drawCircle(Color.White.copy(alpha = alpha * .9f), eyeR * .34f,
-            Offset(head.x + radius * dx - eyeR * .30f, eyeY - eyeR * .34f))
-    }
-    // 鼻子
-    val nose = Path().apply {
-        moveTo(head.x - radius * .11f, head.y + radius * .14f)
-        lineTo(head.x + radius * .11f, head.y + radius * .14f)
-        lineTo(head.x, head.y + radius * .29f)
+    val closed = blink.coerceIn(0f, 1f)
+    // 另一只爪子一直扒着键盘边（靠外侧那只）。
+    val grip = Offset(headCentre.x - towardKeyboard * radius * .86f, headCentre.y + radius * .88f)
+    // 脖子：头下面一小段黑毛，往下压时更短。
+    val neckBottom = headCentre.y + radius * (1.24f - .18f * pressing.coerceIn(0f, 1f))
+    val neck = Path().apply {
+        moveTo(headCentre.x - radius * .70f, headCentre.y + radius * .28f)
+        lineTo(headCentre.x + radius * .70f, headCentre.y + radius * .28f)
+        lineTo(headCentre.x + radius * .46f, neckBottom)
+        lineTo(headCentre.x - radius * .46f, neckBottom)
         close()
     }
-    drawPath(nose, padColor.copy(alpha = alpha))
-    // 胡须：浅色猫身上用深一点的灰，不然看不见。
-    val whisker = CatOutline.copy(alpha = alpha * .42f)
-    val whiskerWidth = max(1f, radius * .05f)
-    listOf(1f, -1f).forEach { side ->
-        drawLine(whisker, Offset(head.x + side * radius * .34f, head.y + radius * .30f),
-            Offset(head.x + side * radius * 1.18f, head.y + radius * .12f), whiskerWidth, StrokeCap.Round)
-        drawLine(whisker, Offset(head.x + side * radius * .34f, head.y + radius * .48f),
-            Offset(head.x + side * radius * 1.14f, head.y + radius * .58f), whiskerWidth, StrokeCap.Round)
+    drawPath(neck, CatFur.copy(alpha = alpha))
+    drawPad(grip, radius * .30f, padColor, CatFur, alpha * .95f)
+
+    rotate(degrees = tilt * 13f, pivot = headCentre) {
+        // 耳朵先画，脸盖上去。
+        val ear = Path()
+        listOf(-1f, 1f).forEach { side ->
+            ear.apply {
+                moveTo(headCentre.x + side * radius * .22f, headCentre.y - radius * .72f)
+                lineTo(headCentre.x + side * radius * .80f, headCentre.y - radius * 1.40f)
+                lineTo(headCentre.x + side * radius * .94f, headCentre.y - radius * .30f)
+                close()
+            }
+            drawPath(ear, CatFur.copy(alpha = alpha))
+            ear.reset()
+        }
+        drawCircle(CatFur.copy(alpha = alpha), radius, headCentre)
+        drawCircle(CatFurEdge.copy(alpha = alpha * .55f), radius, headCentre,
+            style = Stroke(max(1f, radius * .05f)))
+        // 眼睛：睁着是两个白眼珠带黑瞳（罗小黑那种），闭眼压成一条。
+        val eyeR = radius * .28f
+        val eyeY = headCentre.y - radius * .02f
+        val open = 1f - closed * .9f
+        listOf(-.40f, .40f).forEach { dx ->
+            val cx = headCentre.x + radius * dx
+            drawOval(CatEyeWhite.copy(alpha = alpha),
+                Offset(cx - eyeR * .80f, eyeY - eyeR * open), Size(eyeR * 1.60f, max(radius * .04f, eyeR * 2f * open)))
+            if (open > .5f) {
+                drawCircle(CatEyeDark.copy(alpha = alpha), eyeR * .42f, Offset(cx, eyeY + eyeR * .22f))
+            }
+        }
+        // 鼻子、胡须。
+        val nose = Path().apply {
+            moveTo(headCentre.x - radius * .10f, headCentre.y + radius * .28f)
+            lineTo(headCentre.x + radius * .10f, headCentre.y + radius * .28f)
+            lineTo(headCentre.x, headCentre.y + radius * .42f)
+            close()
+        }
+        drawPath(nose, padColor.copy(alpha = alpha))
+        val whisker = Color.White.copy(alpha = alpha * .55f)
+        val whiskerWidth = max(1f, radius * .045f)
+        listOf(1f, -1f).forEach { side ->
+            drawLine(whisker, Offset(headCentre.x + side * radius * .50f, headCentre.y + radius * .24f),
+                Offset(headCentre.x + side * radius * 1.34f, headCentre.y + radius * .08f),
+                whiskerWidth, StrokeCap.Round)
+            drawLine(whisker, Offset(headCentre.x + side * radius * .50f, headCentre.y + radius * .42f),
+                Offset(headCentre.x + side * radius * 1.28f, headCentre.y + radius * .50f),
+                whiskerWidth, StrokeCap.Round)
+        }
     }
 }
 

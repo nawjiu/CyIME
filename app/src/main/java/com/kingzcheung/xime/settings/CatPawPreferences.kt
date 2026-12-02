@@ -4,8 +4,8 @@ import android.content.SharedPreferences
 
 /** 小猫按键的样式；[id] 是存进设置里的值，不要改。 */
 enum class CatPawStyle(val id: String, val title: String) {
-    /** 一只小猫蹲在键盘角上，按键时伸爪子去按那个键（左上或右上，见 [CatPawCorner]）。 */
-    CAT("cat", "挂角小猫"),
+    /** 一只小黑猫趴在键盘上沿，按键时伸一只前爪去按那个键，另一只继续扒着边（左上或右上，见 [CatPawCorner]）。 */
+    CAT("cat", "趴边小猫"),
     /** 只有一个肉垫爪，直接按在键上。 */
     PAW("paw", "肉垫"),
     /** 线稿爪印，按下去像在键上盖了个印。 */
@@ -16,7 +16,7 @@ enum class CatPawStyle(val id: String, val title: String) {
     }
 }
 
-/** 小猫蹲在键盘的哪个角；[id] 是存进设置里的值，不要改。 */
+/** 小猫趴在键盘的哪一头；[id] 是存进设置里的值，不要改。 */
 enum class CatPawCorner(val id: String, val title: String) {
     LEFT_TOP("left", "左上"),
     RIGHT_TOP("right", "右上");
@@ -27,16 +27,17 @@ enum class CatPawCorner(val id: String, val title: String) {
 }
 
 /**
- * 小猫按键：每按一下键，蹲在键盘角上的小猫伸爪子按在那个键上，松手缩回去，可以留一个爪印慢慢淡掉。
+ * 小猫按键：一只小黑猫趴在键盘上沿（只露头和两只前爪），每按一下键就伸一只前爪按在那个键上，
+ * 另一只爪继续扒着边，松手缩回去；待机时偶尔眨眼，可以留一个爪印慢慢淡掉。
  * 默认关；关着时键盘上不多挂任何东西（[com.kingzcheung.xime.ui.keyboard.CatPawLayer] 是 null）。
  *
- * 画法参考「幸福输入法」的桌宠按键：猫蹲在角上不动，按下的就是手指按的那个键，
+ * 画法参考「幸福输入法」的桌宠按键：猫趴在边上不动，按下的就是手指按的那个键，
  * 所以位置、大小都跟着键走，不改键的布局。
  */
 data class CatPawConfig(
     val enabled: Boolean = false,
     val style: CatPawStyle = CatPawStyle.CAT,
-    /** 小猫蹲哪个角（只在 [CatPawStyle.CAT] 下有用）。 */
+    /** 小猫趴在哪一头（只在 [CatPawStyle.CAT] 下有用）。 */
     val corner: CatPawCorner = CatPawCorner.RIGHT_TOP,
     /** 相对键盘的大小（百分比），100 = 头半径约为键盘短边的 10%。 */
     val sizePercent: Int = 90,

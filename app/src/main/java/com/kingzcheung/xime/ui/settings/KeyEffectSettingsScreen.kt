@@ -376,7 +376,7 @@ internal fun KeyVisualEffectSettings(
                 gapLight.enabled, onGapLightChange, com.kingzcheung.xime.settings.PerformanceCosts.Item.KEY_GAP_LIGHT)
             if (gapLight.enabled) KeyGapLightDetailSettings(gapLight, onGapLightConfigChange)
             Spacer(Modifier.height(12.dp))
-            KeyVisualEffectToggle("小猫按键", "猫蹲在键盘角上，你按哪个键它就把爪子伸到哪个键上。",
+            KeyVisualEffectToggle("小猫按键", "一只小黑猫趴在键盘上沿，你按哪个键它就伸爪子按哪个键。",
                 catPaw.enabled, onCatPawEnabledChange, com.kingzcheung.xime.settings.PerformanceCosts.Item.CAT_PAW)
             if (catPaw.enabled) CatPawDetailSettings(catPaw, onCatPawChange)
             Spacer(Modifier.height(12.dp))
@@ -509,7 +509,7 @@ private fun CatPawDetailSettings(
         } + 4.dp + 32.dp + 6.dp + 4.dp
         Row(Modifier.fillMaxWidth().height(maxOf(96.dp, rowHeight)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
-                com.kingzcheung.xime.settings.CatPawStyle.CAT to ("^._.^" to "蹲在角上"),
+                com.kingzcheung.xime.settings.CatPawStyle.CAT to ("^._.^" to "趴在键盘上沿"),
                 com.kingzcheung.xime.settings.CatPawStyle.PAW to ("●" to "键上肉垫"),
                 com.kingzcheung.xime.settings.CatPawStyle.PRINT to ("○" to "键上爪印"),
             ).forEach { (style, art) ->
@@ -526,13 +526,13 @@ private fun CatPawDetailSettings(
         // 猫蹲哪个角：只对「挂角小猫」有用，另外两种样式爪子在键上。
         if (config.style == com.kingzcheung.xime.settings.CatPawStyle.CAT) {
             Spacer(Modifier.height(12.dp))
-            Text("蹲在哪边", style = MaterialTheme.typography.bodyLarge)
+            Text("趴在哪边", style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth().height(maxOf(72.dp, rowHeight - 8.dp)),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    com.kingzcheung.xime.settings.CatPawCorner.LEFT_TOP to ("◤" to "左上角"),
-                    com.kingzcheung.xime.settings.CatPawCorner.RIGHT_TOP to ("◥" to "右上角"),
+                    com.kingzcheung.xime.settings.CatPawCorner.LEFT_TOP to ("◤" to "左上"),
+                    com.kingzcheung.xime.settings.CatPawCorner.RIGHT_TOP to ("◥" to "右上"),
                 ).forEach { (corner, art) ->
                     IllustratedChoiceCard(corner.title, config.corner == corner,
                         onClick = { onChange(config.copy(corner = corner)) },

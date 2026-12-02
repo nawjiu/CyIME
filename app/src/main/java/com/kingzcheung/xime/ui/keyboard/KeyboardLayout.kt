@@ -681,6 +681,8 @@ fun KeyboardLayout(
                         onSwipeUp = { onKeyPress("clear_all") },
                         onSwipeDown = { onKeyPress("undo_clear") },
                         distanceDelete = true,
+                        // 设置里开了「删除键换成小黑」时，这个键的键面画成小猫：只换画法，滑动、连删、清空撤回都不动。
+                        catMascot = true,
                         onSwipeStateChange = { state, bounds ->
                             processSwipeState(
                                 state,

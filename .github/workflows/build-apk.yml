@@ -11,7 +11,7 @@ on:
       - 'build/**'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:

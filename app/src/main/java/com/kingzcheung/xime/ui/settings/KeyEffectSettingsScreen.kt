@@ -376,7 +376,7 @@ internal fun KeyVisualEffectSettings(
                 gapLight.enabled, onGapLightChange, com.kingzcheung.xime.settings.PerformanceCosts.Item.KEY_GAP_LIGHT)
             if (gapLight.enabled) KeyGapLightDetailSettings(gapLight, onGapLightConfigChange)
             Spacer(Modifier.height(12.dp))
-            KeyVisualEffectToggle("小猫按键", "按一下键，小猫伸爪子按在上面。",
+            KeyVisualEffectToggle("小猫按键", "猫蹲在键盘角上，你按哪个键它就把爪子伸到哪个键上。",
                 catPaw.enabled, onCatPawEnabledChange, com.kingzcheung.xime.settings.PerformanceCosts.Item.CAT_PAW)
             if (catPaw.enabled) CatPawDetailSettings(catPaw, onCatPawChange)
             Spacer(Modifier.height(12.dp))
@@ -509,9 +509,9 @@ private fun CatPawDetailSettings(
         } + 4.dp + 32.dp + 6.dp + 4.dp
         Row(Modifier.fillMaxWidth().height(maxOf(96.dp, rowHeight)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
-                com.kingzcheung.xime.settings.CatPawStyle.CAT to ("^._.^" to "小猫伸爪"),
-                com.kingzcheung.xime.settings.CatPawStyle.PAW to ("●" to "肉垫"),
-                com.kingzcheung.xime.settings.CatPawStyle.PRINT to ("○" to "爪印"),
+                com.kingzcheung.xime.settings.CatPawStyle.CAT to ("^._.^" to "蹲在角上"),
+                com.kingzcheung.xime.settings.CatPawStyle.PAW to ("●" to "键上肉垫"),
+                com.kingzcheung.xime.settings.CatPawStyle.PRINT to ("○" to "键上爪印"),
             ).forEach { (style, art) ->
                 IllustratedChoiceCard(style.title, config.style == style,
                     onClick = { onChange(config.copy(style = style)) },
@@ -520,6 +520,28 @@ private fun CatPawDetailSettings(
                     Text(art.first, fontSize = 16.sp, lineHeight = 22.sp, color = primary, maxLines = 1)
                     Spacer(Modifier.height(4.dp))
                     Text(art.second, fontSize = 12.sp, lineHeight = 16.sp, color = primary, maxLines = 1)
+                }
+            }
+        }
+        // 猫蹲哪个角：只对「挂角小猫」有用，另外两种样式爪子在键上。
+        if (config.style == com.kingzcheung.xime.settings.CatPawStyle.CAT) {
+            Spacer(Modifier.height(12.dp))
+            Text("蹲在哪边", style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().height(maxOf(72.dp, rowHeight - 8.dp)),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    com.kingzcheung.xime.settings.CatPawCorner.LEFT_TOP to ("◤" to "左上角"),
+                    com.kingzcheung.xime.settings.CatPawCorner.RIGHT_TOP to ("◥" to "右上角"),
+                ).forEach { (corner, art) ->
+                    IllustratedChoiceCard(corner.title, config.corner == corner,
+                        onClick = { onChange(config.copy(corner = corner)) },
+                        modifier = Modifier.weight(1f), tag = "cat-paw-corner:${corner.id}") {
+                        val primary = MaterialTheme.colorScheme.primary
+                        Text(art.first, fontSize = 16.sp, lineHeight = 22.sp, color = primary, maxLines = 1)
+                        Spacer(Modifier.height(4.dp))
+                        Text(art.second, fontSize = 12.sp, lineHeight = 16.sp, color = primary, maxLines = 1)
+                    }
                 }
             }
         }

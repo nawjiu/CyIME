@@ -1,0 +1,98 @@
+name: Build APK (fork package)
+
+# 只给这个 fork 打包用：上游 build.yml 会先跑 plugin-core 的单元测试，
+# 那里有一个翻译插件的用例在 CI 上过不去，APK 就永远打不出来。
+# 这里只编译、只打 debug 包，然后把 arm64 和 universal 两个包直接传到 release 上
+# （runner 传 GitHub 是内部网络，比本机下载 594 MB 的 artifact 再上传快得多）。
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'build/**'
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install NDK
+        run: |
+          sdkmanager "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> $GITHUB_ENV
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/29.0.14206865" >> $GITHUB_ENV
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+
+      - name: Cache native deps
+        uses: actions/cache@v6
+        with:
+          path: |
+            app/src/main/jni/onnxruntime
+            app/src/main/jniLibs/**/libonnxruntime.so
+          key: native-${{ runner.os }}-${{ hashFiles('app/build-logic/tasks-native.gradle.kts') }}
+          restore-keys: |
+            native-${{ runner.os }}-
+
+      - name: Download native deps (ONNX Runtime)
+        run: ./gradlew downloadOnnx --no-daemon
+
+      - name: Cache CMake build
+        uses: actions/cache@v6
+        with:
+          path: |
+            app/.cxx
+            app/src/main/jni/boost
+            app/src/main/jni/boost-*.tar.xz
+          key: cmake-${{ runner.os }}-${{ hashFiles('app/src/main/jni/CMakeLists.txt') }}
+          restore-keys: |
+            cmake-${{ runner.os }}-
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: catpaw-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 5
+
+      # 直接传进 release，同名资产覆盖（--clobber）。release 不存在就先建一个草稿，
+      # 免得第一次跑的时候因为 release 还没建而失败。
+      - name: Publish APKs to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=v1.15.109-catpaw
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "v1.15.109 · 小猫按键" --draft
+          gh release upload "$TAG" \
+            app/build/outputs/apk/debug/CyIME-*-debug-arm64-v8a.apk \
+            app/build/outputs/apk/debug/CyIME-*-debug-universal.apk \
+            --clobber

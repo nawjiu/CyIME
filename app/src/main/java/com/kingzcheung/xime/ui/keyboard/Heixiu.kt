@@ -133,12 +133,12 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
     var ready by remember { mutableStateOf(false) }
 
     val home = stage.deleteRect
-    val radius = if (home.width > 0f) minOf(home.width, home.height) * 0.34f else 0f
+    val radius = if (home.width > 0f) minOf(home.width, home.height) * 0.29f else 0f
 
     /** 键里的落脚点：键中间偏下一点，脚正好踩在键面上。 */
     fun anchorOf(rect: Rect): Offset = Offset(
         rect.center.x - origin.x,
-        rect.center.y - origin.y + rect.height * 0.16f,
+        rect.center.y - origin.y + rect.height * 0.24f,
     )
 
     fun currentPosition(): Offset {
@@ -285,18 +285,18 @@ private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look:
     drawOval(Body, topLeft = Offset(r * 0.14f, -r * 0.20f), size = Size(r * 0.46f, r * 0.30f))
 
     // 尾巴：后面一串越来越小的球
-    drawCircle(Body, radius = r * 0.21f, center = Offset(r * 1.06f, bodyCy + r * 0.52f))
-    drawCircle(Body, radius = r * 0.15f, center = Offset(r * 1.28f, bodyCy + r * 0.72f))
-    drawCircle(Body, radius = r * 0.10f, center = Offset(r * 1.43f, bodyCy + r * 0.90f))
+    drawCircle(Body, radius = r * 0.20f, center = Offset(r * 1.34f, bodyCy + r * 0.38f))
+    drawCircle(Body, radius = r * 0.14f, center = Offset(r * 1.62f, bodyCy + r * 0.60f))
+    drawCircle(Body, radius = r * 0.09f, center = Offset(r * 1.82f, bodyCy + r * 0.78f))
 
     // 耳朵
-    rotate(-26f, pivot = Offset(-r * 0.58f, -r * 1.52f)) {
-        drawOval(Body, topLeft = Offset(-r * 0.86f, -r * 1.90f), size = Size(r * 0.44f, r * 0.60f))
-        drawOval(Inner.copy(alpha = 0.7f), topLeft = Offset(-r * 0.77f, -r * 1.76f), size = Size(r * 0.26f, r * 0.34f))
+    rotate(-24f, pivot = Offset(-r * 0.60f, -r * 1.60f)) {
+        drawOval(Body, topLeft = Offset(-r * 1.02f, -r * 2.44f), size = Size(r * 0.54f, r * 0.80f))
+        drawOval(Inner.copy(alpha = 0.7f), topLeft = Offset(-r * 0.90f, -r * 2.24f), size = Size(r * 0.30f, r * 0.46f))
     }
-    rotate(26f, pivot = Offset(r * 0.58f, -r * 1.52f)) {
-        drawOval(Body, topLeft = Offset(r * 0.42f, -r * 1.90f), size = Size(r * 0.44f, r * 0.60f))
-        drawOval(Inner.copy(alpha = 0.7f), topLeft = Offset(r * 0.51f, -r * 1.76f), size = Size(r * 0.26f, r * 0.34f))
+    rotate(24f, pivot = Offset(r * 0.60f, -r * 1.60f)) {
+        drawOval(Body, topLeft = Offset(r * 0.48f, -r * 2.44f), size = Size(r * 0.54f, r * 0.80f))
+        drawOval(Inner.copy(alpha = 0.7f), topLeft = Offset(r * 0.60f, -r * 2.24f), size = Size(r * 0.30f, r * 0.46f))
     }
 
     // 毛边：一圈大小不一的小球，主体再盖上去
@@ -321,14 +321,14 @@ private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look:
     )
 
     // 小爪子：跳起来的时候举高高
-    val armY = if (jumping) -r * 1.30f else -r * 0.72f
-    val armTilt = if (jumping) -46f else 16f
+    val armY = if (jumping) -r * 1.36f else -r * 0.74f
+    val armTilt = if (jumping) -54f else 18f
     listOf(-1f, 1f).forEach { side ->
-        rotate(armTilt * side, pivot = Offset(side * r * 0.92f, armY)) {
+        rotate(armTilt * side, pivot = Offset(side * r * 1.06f, armY)) {
             drawOval(
                 color = Body,
-                topLeft = Offset(if (side < 0) -r * 1.18f else r * 0.74f, armY - r * 0.12f),
-                size = Size(r * 0.44f, r * 0.26f),
+                topLeft = Offset(if (side < 0) -r * 1.40f else r * 0.96f, armY - r * 0.14f),
+                size = Size(r * 0.50f, r * 0.28f),
             )
         }
     }
@@ -431,7 +431,7 @@ private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look:
                     startAngle = 20f,
                     sweepAngle = 140f,
                     useCenter = false,
-                    topLeft = Offset(side * r * 0.10f - (if (side < 0) r * 0.14f else 0f), bodyCy + r * 0.30f),
+                    topLeft = Offset(if (side < 0) -r * 0.14f else 0f, bodyCy + r * 0.30f),
                     size = Size(r * 0.14f, r * 0.12f),
                     style = Stroke(width = r * 0.05f, cap = StrokeCap.Round),
                 )

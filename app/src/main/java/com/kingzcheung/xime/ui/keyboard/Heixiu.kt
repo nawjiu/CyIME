@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -30,7 +30,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.delay
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -107,13 +106,12 @@ fun rememberHeixiuStage(enabled: Boolean): HeixiuStage? {
 
 private enum class HeixiuFace { CALM, HAPPY, SURPRISED }
 
-private val Body = Color(0xFF1B1D25)
-private val BodyLight = Color(0xFF3A3F4E)
-private val Inner = Color(0xFF515768)
-private val EyeWhite = Color(0xFFFAFAFF)
-private val Pupil = Color(0xFF0C0D12)
-private val Blush = Color(0xFFFF8398)
-private val Mouth = Color(0xFFFFB0BE)
+// 纯黑的身子、白眼球、黑瞳孔：和动画里一样，靠剪影和眼睛认人。
+private val Ink = Color(0xFF14151A)
+private val RimLight = Color(0xFF7E8AA8)
+private val EyeWhite = Color(0xFFFBFBFE)
+private val Pupil = Color(0xFF0A0A0E)
+private val Pink = Color(0xFFFF9AA8)
 
 /**
  * 嘿咻。整层铺在键盘上，位置与尺寸都由删除键的矩形推出来，键多大它就多大。
@@ -135,7 +133,7 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
     val home = stage.deleteRect
     val radius = if (home.width > 0f) minOf(home.width, home.height) * 0.29f else 0f
 
-    /** 键里的落脚点：键中间偏下一点，脚正好踩在键面上。 */
+    /** 键里的落脚点：键中间偏下，脚正好踩在键面上。 */
     fun anchorOf(rect: Rect): Offset = Offset(
         rect.center.x - origin.x,
         rect.center.y - origin.y + rect.height * 0.24f,
@@ -158,7 +156,7 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         ready = true
     }
 
-    /** 跳一段抛物线：起跳前先把现在的（可能跳到一半的）位置当成起点，跳过去落下时压一下。 */
+    /** 跳一段抛物线：起跳前先把现在的（可能跳到一半的）位置当成起点，落地时压一下。 */
     suspend fun hop(target: Offset, lift: Float, durationMs: Int) {
         from = currentPosition()
         to = target
@@ -173,7 +171,6 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         from = target
         to = target
         jumping = false
-        // 落地：先压扁再弹回来。
         squash = 0.80f
         animate(0.80f, 1f, animationSpec = spring(dampingRatio = 0.34f, stiffness = Spring.StiffnessMedium)) { v, _ -> squash = v }
         face = HeixiuFace.CALM
@@ -258,9 +255,9 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         // 地面影子：跳在空中时收小、变淡。
         val air = sin(PI.toFloat() * progress.coerceIn(0f, 1f))
         drawOval(
-            color = Color.Black.copy(alpha = 0.16f - 0.08f * air),
-            topLeft = Offset(pos.x - radius * (0.85f - 0.25f * air), pos.y - radius * 0.14f),
-            size = Size(radius * (1.7f - 0.5f * air), radius * 0.28f),
+            color = Color.Black.copy(alpha = 0.18f - 0.09f * air),
+            topLeft = Offset(pos.x - radius * (0.95f - 0.3f * air), pos.y - radius * 0.13f),
+            size = Size(radius * (1.9f - 0.6f * air), radius * 0.26f),
         )
         val scaleY = squash
         val scaleX = 1f / sqrt(scaleY.coerceAtLeast(0.4f))
@@ -273,169 +270,144 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
     }
 }
 
+/** 一条从粗到细的尾巴：沿二次贝塞尔撒一串圆点，末端自然收尖。 */
+private fun DrawScope.taperedTail(
+    x0: Float, y0: Float, cx: Float, cy: Float, x1: Float, y1: Float,
+    r0: Float, r1: Float, color: Color,
+) {
+    val steps = 22
+    for (i in steps downTo 0) {
+        val t = i / steps.toFloat()
+        val mt = 1f - t
+        val x = mt * mt * x0 + 2f * mt * t * cx + t * t * x1
+        val y = mt * mt * y0 + 2f * mt * t * cy + t * t * y1
+        drawCircle(color, radius = r0 + (r1 - r0) * t, center = Offset(x, y))
+    }
+}
+
 /**
- * 画嘿咻本体：一团黑毛球、两只大眼、小耳朵、小爪子，脚在 (0,0)。
- * 全部用圆/椭圆/弧拼出来，没有外部图片，任何密度、任何主题下都一样。
+ * 画嘿咻本体，脚在 (0,0)：
+ * 一个圆滚滚的黑身子、两只大圆眼（白眼球 + 大瞳孔 + 双高光）、一对小三角猫耳、一根上翘的细尾巴，
+ * 左边一条很淡的轮廓光，让黑身子在深色键帽上也有形状。全部是圆和三角，没有外部图片。
  */
 private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look: Float, jumping: Boolean) {
-    val bodyCy = -r * 0.98f
+    val cy = -r                 // 身体圆心
+    val rx = r * 1.02f
+    val ry = r
 
-    // 脚（先画，藏在身体底下，只露出脚尖）
-    drawOval(Body, topLeft = Offset(-r * 0.60f, -r * 0.20f), size = Size(r * 0.46f, r * 0.30f))
-    drawOval(Body, topLeft = Offset(r * 0.14f, -r * 0.20f), size = Size(r * 0.46f, r * 0.30f))
+    // 尾巴（先画，根藏在身子后面）
+    taperedTail(r * 0.92f, cy + r * 0.40f, r * 1.66f, cy + r * 0.06f, r * 1.30f, cy - r * 1.02f,
+        r * 0.125f, r * 0.026f, Ink)
 
-    // 尾巴：后面一串越来越小的球
-    drawCircle(Body, radius = r * 0.20f, center = Offset(r * 1.34f, bodyCy + r * 0.38f))
-    drawCircle(Body, radius = r * 0.14f, center = Offset(r * 1.62f, bodyCy + r * 0.60f))
-    drawCircle(Body, radius = r * 0.09f, center = Offset(r * 1.82f, bodyCy + r * 0.78f))
+    // 两只很小的小脚
+    drawOval(Ink, topLeft = Offset(-r * 0.54f, -r * 0.16f), size = Size(r * 0.44f, r * 0.20f))
+    drawOval(Ink, topLeft = Offset(r * 0.10f, -r * 0.16f), size = Size(r * 0.44f, r * 0.20f))
 
-    // 耳朵
-    rotate(-24f, pivot = Offset(-r * 0.60f, -r * 1.60f)) {
-        drawOval(Body, topLeft = Offset(-r * 1.02f, -r * 2.44f), size = Size(r * 0.54f, r * 0.80f))
-        drawOval(Inner.copy(alpha = 0.7f), topLeft = Offset(-r * 0.90f, -r * 2.24f), size = Size(r * 0.30f, r * 0.46f))
+    // 身子
+    drawOval(Ink, topLeft = Offset(-rx, cy - ry), size = Size(rx * 2f, ry * 2f))
+
+    // 耳朵：小三角猫耳，画在身子上面，尖露在头外
+    listOf(-1f, 1f).forEach { side ->
+        val bx = side * r * 0.44f
+        val ear = Path().apply {
+            moveTo(bx - side * r * 0.30f, cy - ry * 0.72f)
+            lineTo(side * r * 0.44f, -r * 2.44f)
+            lineTo(bx + side * r * 0.36f, cy - ry * 0.80f)
+            close()
+        }
+        drawPath(ear, Ink)
+        val inner = Path().apply {
+            moveTo(bx - side * r * 0.13f, cy - ry * 0.76f)
+            lineTo(side * r * 0.42f, -r * 2.20f)
+            lineTo(bx + side * r * 0.18f, cy - ry * 0.78f)
+            close()
+        }
+        drawPath(inner, RimLight.copy(alpha = 0.5f))
     }
-    rotate(24f, pivot = Offset(r * 0.60f, -r * 1.60f)) {
-        drawOval(Body, topLeft = Offset(r * 0.48f, -r * 2.44f), size = Size(r * 0.54f, r * 0.80f))
-        drawOval(Inner.copy(alpha = 0.7f), topLeft = Offset(r * 0.60f, -r * 2.24f), size = Size(r * 0.30f, r * 0.46f))
-    }
 
-    // 毛边：一圈大小不一的小球，主体再盖上去
-    val tufts = 15
-    for (i in 0 until tufts) {
-        val angle = (2.0 * PI * i / tufts).toFloat()
-        val jitter = 0.96f + 0.05f * ((i * 7) % 3)
-        drawCircle(
-            color = Body,
-            radius = r * (0.18f + 0.02f * (i % 3)),
-            center = Offset(cos(angle) * r * jitter, bodyCy + sin(angle) * r * jitter),
-        )
-    }
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(BodyLight, Body),
-            center = Offset(-r * 0.34f, bodyCy - r * 0.40f),
-            radius = r * 1.7f,
-        ),
-        radius = r,
-        center = Offset(0f, bodyCy),
+    // 头顶一撮呆毛
+    taperedTail(r * 0.02f, cy - ry * 0.96f, r * 0.22f, -r * 2.30f, r * 0.40f, -r * 2.06f,
+        r * 0.070f, r * 0.020f, Ink)
+
+    // 轮廓光：左上一条很淡的弧，把黑身子从深色键帽里托出来
+    drawArc(
+        color = RimLight.copy(alpha = 0.34f),
+        startAngle = 190.8f,
+        sweepAngle = 108f,
+        useCenter = false,
+        topLeft = Offset(-rx * 0.985f, cy - ry * 0.985f),
+        size = Size(rx * 1.97f, ry * 1.97f),
+        style = Stroke(width = r * 0.045f, cap = StrokeCap.Round),
     )
 
-    // 小爪子：跳起来的时候举高高
-    val armY = if (jumping) -r * 1.36f else -r * 0.74f
-    val armTilt = if (jumping) -54f else 18f
+    // 小爪子：跳起来时举高
+    val armY = if (jumping) cy - r * 0.72f else cy + r * 0.16f
+    val armTilt = if (jumping) -48f else 20f
     listOf(-1f, 1f).forEach { side ->
-        rotate(armTilt * side, pivot = Offset(side * r * 1.06f, armY)) {
+        val armCx = side * r * (if (jumping) 1.04f else 0.98f)
+        rotate(armTilt * side, pivot = Offset(armCx, armY)) {
             drawOval(
-                color = Body,
-                topLeft = Offset(if (side < 0) -r * 1.40f else r * 0.96f, armY - r * 0.14f),
-                size = Size(r * 0.50f, r * 0.28f),
+                color = Ink,
+                topLeft = Offset(armCx - r * 0.14f, armY - r * 0.22f),
+                size = Size(r * 0.28f, r * 0.44f),
             )
         }
     }
 
-    // 脸
-    val eyeY = bodyCy - r * 0.02f
-    val eyeDx = r * 0.42f
-    val eyeW = r * 0.60f
-    val eyeH = r * 0.70f
-
-    when (face) {
-        HeixiuFace.HAPPY -> {
-            // 开心：眼睛弯成月牙
-            listOf(-1f, 1f).forEach { side ->
-                val ecx = side * eyeDx
-                drawArc(
-                    color = EyeWhite,
-                    startAngle = 205f,
-                    sweepAngle = 130f,
-                    useCenter = false,
-                    topLeft = Offset(ecx - eyeW * 0.50f, eyeY - eyeH * 0.22f),
-                    size = Size(eyeW, eyeH * 0.62f),
-                    style = Stroke(width = r * 0.11f, cap = StrokeCap.Round),
-                )
-            }
+    // 眼睛：大圆眼
+    val eyeR = r * 0.295f
+    val eyeX = r * 0.345f
+    val eyeY = cy + r * 0.03f
+    val closed = face == HeixiuFace.HAPPY || blink > 0.6f
+    listOf(-1f, 1f).forEach { side ->
+        val ex = side * eyeX
+        if (closed) {
+            // 闭眼：一条白色的小弧
+            val cr = eyeR * 0.74f
             drawArc(
-                color = Mouth,
-                startAngle = 20f,
-                sweepAngle = 140f,
-                useCenter = true,
-                topLeft = Offset(-r * 0.16f, bodyCy + r * 0.30f),
-                size = Size(r * 0.32f, r * 0.26f),
+                color = EyeWhite,
+                startAngle = 208.8f,
+                sweepAngle = 122.4f,
+                useCenter = false,
+                topLeft = Offset(ex - cr, eyeY + eyeR * 0.42f - cr),
+                size = Size(cr * 2f, cr * 2f),
+                style = Stroke(width = r * 0.075f, cap = StrokeCap.Round),
             )
-            // 腮红
-            listOf(-1f, 1f).forEach { side ->
-                drawOval(
-                    color = Blush.copy(alpha = 0.35f),
-                    topLeft = Offset(side * eyeDx + (if (side < 0) -r * 0.44f else r * 0.08f), eyeY + r * 0.20f),
-                    size = Size(r * 0.36f, r * 0.20f),
-                )
-            }
+        } else {
+            val er = eyeR * if (face == HeixiuFace.SURPRISED) 1.1f else 1f
+            drawCircle(EyeWhite, radius = er, center = Offset(ex, eyeY))
+            val pr = er * if (face == HeixiuFace.SURPRISED) 0.5f else 0.74f
+            val px = ex + look * er * 0.28f
+            val py = eyeY + er * 0.05f
+            drawCircle(Pupil, radius = pr, center = Offset(px, py))
+            drawCircle(Color.White, radius = er * 0.25f, center = Offset(px - pr * 0.32f, py - pr * 0.36f))
+            drawCircle(Color.White.copy(alpha = 0.66f), radius = er * 0.11f, center = Offset(px + pr * 0.34f, py + pr * 0.32f))
         }
+    }
 
-        HeixiuFace.SURPRISED -> {
-            val bigW = eyeW * 1.10f
-            val bigH = eyeH * 1.12f
-            listOf(-1f, 1f).forEach { side ->
-                val ecx = side * eyeDx
-                drawOval(
-                    color = EyeWhite,
-                    topLeft = Offset(ecx - bigW * 0.5f, eyeY - bigH * 0.5f),
-                    size = Size(bigW, bigH),
-                )
-                drawCircle(Pupil, radius = r * 0.13f, center = Offset(ecx, eyeY))
-                drawCircle(Color.White.copy(alpha = 0.9f), radius = r * 0.05f, center = Offset(ecx - r * 0.05f, eyeY - r * 0.05f))
-            }
-            // 小嘴张成 O
+    // 嘴：平时不画，只在有表情时露一点
+    if (face == HeixiuFace.HAPPY) {
+        drawArc(
+            color = Pink,
+            startAngle = 21.6f,
+            sweepAngle = 136.8f,
+            useCenter = false,
+            topLeft = Offset(-r * 0.12f, cy + r * 0.38f),
+            size = Size(r * 0.24f, r * 0.24f),
+            style = Stroke(width = r * 0.055f, cap = StrokeCap.Round),
+        )
+        listOf(-1f, 1f).forEach { side ->
             drawOval(
-                color = Mouth,
-                topLeft = Offset(-r * 0.11f, bodyCy + r * 0.30f),
-                size = Size(r * 0.22f, r * 0.26f),
+                color = Pink.copy(alpha = 0.26f),
+                topLeft = Offset(side * r * 0.68f - r * 0.15f, cy + r * 0.275f),
+                size = Size(r * 0.30f, r * 0.17f),
             )
         }
-
-        HeixiuFace.CALM -> {
-            listOf(-1f, 1f).forEach { side ->
-                val ecx = side * eyeDx
-                if (blink < 0.55f) {
-                    val h = eyeH * (1f - blink)
-                    drawOval(
-                        color = EyeWhite,
-                        topLeft = Offset(ecx - eyeW * 0.5f, eyeY - h * 0.5f),
-                        size = Size(eyeW, h),
-                    )
-                    val pr = r * 0.20f * (1f - blink * 0.45f)
-                    val px = ecx + look * r * 0.15f
-                    drawCircle(Pupil, radius = pr, center = Offset(px, eyeY + r * 0.02f))
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.9f),
-                        radius = r * 0.07f,
-                        center = Offset(px - pr * 0.36f, eyeY - pr * 0.40f),
-                    )
-                } else {
-                    // 闭眼
-                    drawArc(
-                        color = EyeWhite,
-                        startAngle = 200f,
-                        sweepAngle = 140f,
-                        useCenter = false,
-                        topLeft = Offset(ecx - eyeW * 0.5f, eyeY - eyeH * 0.26f),
-                        size = Size(eyeW, eyeH * 0.56f),
-                        style = Stroke(width = r * 0.10f, cap = StrokeCap.Round),
-                    )
-                }
-            }
-            // 嘴：小小的 ω
-            listOf(-1f, 1f).forEach { side ->
-                drawArc(
-                    color = Mouth,
-                    startAngle = 20f,
-                    sweepAngle = 140f,
-                    useCenter = false,
-                    topLeft = Offset(if (side < 0) -r * 0.14f else 0f, bodyCy + r * 0.30f),
-                    size = Size(r * 0.14f, r * 0.12f),
-                    style = Stroke(width = r * 0.05f, cap = StrokeCap.Round),
-                )
-            }
-        }
+    } else if (face == HeixiuFace.SURPRISED) {
+        drawOval(
+            color = Pink,
+            topLeft = Offset(-r * 0.085f, cy + r * 0.405f),
+            size = Size(r * 0.17f, r * 0.23f),
+        )
     }
 }

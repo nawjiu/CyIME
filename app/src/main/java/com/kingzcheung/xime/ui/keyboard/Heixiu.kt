@@ -1,5 +1,7 @@
 package com.kingzcheung.xime.ui.keyboard
 
+import android.content.Context
+import android.graphics.BitmapFactory
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -20,16 +22,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -106,14 +109,23 @@ fun rememberHeixiuStage(enabled: Boolean): HeixiuStage? {
 
 private enum class HeixiuFace { CALM, HAPPY, SURPRISED }
 
-// 纯黑的团子、奶油色的大圆眼、蓝舌头：照动画里的黑咻来，没有尾巴、没有高光。
-private val Ink = Color(0xFF0E0F12)
-private val Cream = Color(0xFFFBFBFB)
-private val EarGreen = Color(0xFFCDEB3B)
-private val MouthBlue = Color(0xFF7CD8F0)
+// 四张成品图（用户自己画的）：待机 / 眨眼 / 开心 / 惊讶，336×235 透明 PNG，
+// 放在 assets/heixiu/ 下，这里只负责挑哪张、画多大、画在哪。
+private const val ART_W = 336f
+private const val ART_H = 235f
+
+private class HeixiuArt(context: Context) {
+    val idle: ImageBitmap = load(context, "heixiu/idle.png")
+    val blink: ImageBitmap = load(context, "heixiu/blink.png")
+    val happy: ImageBitmap = load(context, "heixiu/happy.png")
+    val surprised: ImageBitmap = load(context, "heixiu/surprised.png")
+
+    private fun load(context: Context, path: String): ImageBitmap =
+        BitmapFactory.decodeStream(context.applicationContext.assets.open(path)).asImageBitmap()
+}
 
 /**
- * 嘿咻。整层铺在键盘上，位置与尺寸都由删除键的矩形推出来，键多大它就多大。
+ * 嘿咻。整层铺在键盘上，位置与大小都由删除键的矩形推出来，键多大它就多大。
  */
 @Composable
 fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
@@ -125,21 +137,24 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
     var squash by remember { mutableStateOf(1f) }
     var face by remember { mutableStateOf(HeixiuFace.CALM) }
     var blink by remember { mutableStateOf(0f) }
-    var look by remember { mutableStateOf(0f) }
     var jumping by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    val art = remember(context) { HeixiuArt(context) }
     val home = stage.deleteRect
-    // 猫头身子：宽 2.06R、高 2.10R（含耳朵），按删除键的宽高各取一份，键窄键矮都不溢出。
-    val radius = if (home.width > 0f) minOf(home.width * 0.43f, home.height * 0.40f) else 0f
+
+    // 图 336×235：宽按删除键取（键矮的时候再按高度兜底），比例跟着图走。
+    val artW = if (home.width > 0f) maxOf(home.width, home.height * 0.92f) else 0f
+    val artH = artW * ART_H / ART_W
     // 跳跃速度（设置里的滑块，0.6~2 倍）：所有起跳、回位的时长都按它缩放。
     val speed = LocalKeyboardInputPreferences.current.heixiuJumpSpeed.coerceIn(0.6f, 2f)
     fun duration(base: Int) = (base / speed).toInt().coerceAtLeast(60)
 
-    /** 键里的落脚点：整个猫头在键里垂直居中，耳朵顶到键的上沿。 */
+    /** 键里的落脚点：整张图在键里垂直居中。 */
     fun anchorOf(rect: Rect): Offset = Offset(
         rect.center.x - origin.x,
-        rect.center.y - origin.y + radius * 1.00f,
+        rect.center.y - origin.y + artH * 0.02f,
     )
 
     fun currentPosition(): Offset {
@@ -168,7 +183,6 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         squash = 1f
         jumping = true
         face = HeixiuFace.HAPPY
-        look = 0f
         animate(0f, 1f, animationSpec = tween(durationMs, easing = FastOutSlowInEasing)) { v, _ -> progress = v }
         progress = 1f
         from = target
@@ -192,7 +206,7 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         val rect = stage.trail.lastOrNull() ?: stage.deleteRect
         val target = anchorOf(rect)
         val distance = (target - currentPosition()).getDistance()
-        hop(target, radius * 1.9f, duration((150 + distance / 6f).toInt().coerceIn(150, 320)))
+        hop(target, artH * 0.55f, duration((150 + distance / 6f).toInt().coerceIn(150, 320)))
     }
 
     // 停手 1 秒：回家。
@@ -206,25 +220,17 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
     LaunchedEffect(stage.homeSeq) {
         if (stage.homeSeq == 0 || !ready) return@LaunchedEffect
         val distance = (anchorOf(stage.deleteRect) - currentPosition()).getDistance()
-        hop(anchorOf(stage.deleteRect), radius * 2.1f, duration((170 + distance / 5f).toInt().coerceIn(170, 320)))
+        hop(anchorOf(stage.deleteRect), artH * 0.62f, duration((170 + distance / 5f).toInt().coerceIn(170, 320)))
         stage.arrivedHome()
         face = HeixiuFace.CALM
         stage.trail.clear()
     }
 
-    // 蹲在删除键上时的小动作：眨眼、左右看、偶尔做个表情。
+    // 蹲在删除键上时的小动作：眨眼、偶尔换个表情。
     LaunchedEffect(stage.isHome) {
         while (true) {
             delay(Random.nextLong(1400, 3400))
-            if (!stage.isHome || jumping) {
-                look = 0f
-                continue
-            }
-            look = when (Random.nextInt(100)) {
-                in 0..17 -> -0.7f
-                in 18..35 -> 0.7f
-                else -> 0f
-            }
+            if (!stage.isHome || jumping) continue
             animate(0f, 1f, animationSpec = tween(90)) { v, _ -> blink = v }
             animate(1f, 0f, animationSpec = tween(140)) { v, _ -> blink = v }
             if (!stage.isHome || jumping) continue
@@ -234,7 +240,6 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
                 delay(650)
                 face = HeixiuFace.CALM
             } else if (roll < 30) {
-                // 吐一下蓝舌头
                 face = HeixiuFace.HAPPY
                 delay(900)
                 face = HeixiuFace.CALM
@@ -249,100 +254,32 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
             stage.overlayRect = rect
         },
     ) {
-        if (!ready || radius <= 0f) return@Canvas
+        if (!ready || artW <= 0f) return@Canvas
         val pos = currentPosition()
         // 地面影子：跳在空中时收小、变淡。
         val air = sin(PI.toFloat() * progress.coerceIn(0f, 1f))
         drawOval(
             color = Color.Black.copy(alpha = 0.20f - 0.10f * air),
-            topLeft = Offset(pos.x - radius * (0.92f - 0.25f * air), pos.y - radius * 0.09f),
-            size = Size(radius * (1.84f - 0.5f * air), radius * 0.20f),
+            topLeft = Offset(pos.x - artW * 0.36f * (1f - 0.3f * air), pos.y - artH * 0.06f),
+            size = Size(artW * 0.72f * (1f - 0.3f * air), artH * 0.13f),
         )
         val scaleY = squash
         val scaleX = 1f / sqrt(scaleY.coerceAtLeast(0.4f))
+        val bmp = when {
+            blink > 0.6f -> art.blink
+            face == HeixiuFace.HAPPY -> art.happy
+            face == HeixiuFace.SURPRISED -> art.surprised
+            else -> art.idle
+        }
         withTransform({
             translate(pos.x, pos.y)
             scale(scaleX, scaleY, Offset.Zero)
         }) {
-            drawHeixiu(radius, face, blink, look)
-        }
-    }
-}
-
-/**
- * 画嘿咻本体，脚底在 (0,0)：
- * 一张扁扁的黑团子脸 —— 上面圆、底下平，头顶两只小尖耳，两只超大的奶油色圆眼（厚眼白 + 大黑瞳），
- * 开心时吐一小点蓝舌头。动画里的黑咻没有尾巴、没有高光，这里也都不画。
- */
-private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look: Float) {
-    val k = r
-
-    // 身子：猫头轮廓——宽圆底、两侧脸颊鼓出来、头顶两耳之间是浅弧，耳朵长在外角（不是正圆）
-    val body = Path().apply {
-        moveTo(-k * 0.86f, -k * 0.14f)
-        cubicTo(-k * 0.46f, k * 0.05f, k * 0.46f, k * 0.05f, k * 0.86f, -k * 0.14f)
-        cubicTo(k * 1.03f, -k * 0.30f, k * 1.06f, -k * 0.78f, k * 1.00f, -k * 1.12f)
-        cubicTo(k * 0.99f, -k * 1.26f, k * 0.97f, -k * 1.38f, k * 0.96f, -k * 1.44f)
-        lineTo(k * 0.93f, -k * 2.10f)
-        lineTo(k * 0.44f, -k * 1.66f)
-        cubicTo(k * 0.24f, -k * 1.76f, -k * 0.24f, -k * 1.76f, -k * 0.44f, -k * 1.66f)
-        lineTo(-k * 0.93f, -k * 2.10f)
-        lineTo(-k * 0.96f, -k * 1.44f)
-        cubicTo(-k * 0.97f, -k * 1.38f, -k * 0.99f, -k * 1.26f, -k * 1.00f, -k * 1.12f)
-        cubicTo(-k * 1.06f, -k * 0.78f, -k * 1.03f, -k * 0.30f, -k * 0.86f, -k * 0.14f)
-        close()
-    }
-    drawPath(body, Ink)
-
-    // 内耳：荧光绿三角
-    listOf(-1f, 1f).forEach { side ->
-        val inner = Path().apply {
-            moveTo(side * k * 0.50f, -k * 1.56f)
-            lineTo(side * k * 0.90f, -k * 2.02f)
-            lineTo(side * k * 0.88f, -k * 1.50f)
-            close()
-        }
-        drawPath(inner, EarGreen)
-    }
-
-    // 眼睛：巨大，厚白眼白 + 大黑瞳
-    val eyeR = k * 0.42f
-    val eyeX = k * 0.455f
-    val eyeY = -k * 1.02f
-    val closed = face == HeixiuFace.HAPPY || blink > 0.6f
-    listOf(-1f, 1f).forEach { side ->
-        val ex = side * eyeX
-        if (closed) {
-            // 眯眼：一条压得很平的白色弧
-            val cr = eyeR * 0.92f
-            drawArc(
-                color = Cream,
-                startAngle = 201f,
-                sweepAngle = 138f,
-                useCenter = false,
-                topLeft = Offset(ex - cr, eyeY + eyeR * 0.28f - cr),
-                size = Size(cr * 2f, cr * 2f),
-                style = Stroke(width = k * 0.085f, cap = StrokeCap.Round),
+            drawImage(
+                image = bmp,
+                dstOffset = IntOffset((-artW / 2f).roundToInt(), (-artH / 2f).roundToInt()),
+                dstSize = IntSize(artW.roundToInt(), artH.roundToInt()),
             )
-        } else {
-            val s = if (face == HeixiuFace.SURPRISED) 1.02f else 1f
-            drawCircle(Cream, radius = eyeR * s, center = Offset(ex, eyeY))
-            val pr = eyeR * if (face == HeixiuFace.SURPRISED) 0.44f else 0.57f
-            drawCircle(Ink, radius = pr, center = Offset(ex + look * eyeR * 0.16f, eyeY + eyeR * 0.02f))
         }
-    }
-
-    // 嘴：平时没有，只在做表情时出现的天蓝倒三角（顶角约 45°）
-    if (face != HeixiuFace.CALM) {
-        val my = -k * 0.62f
-        val mw = k * 0.16f
-        val mh = k * 0.38f
-        val mouth = Path().apply {
-            moveTo(-mw, my)
-            lineTo(mw, my)
-            lineTo(0f, my + mh)
-            close()
-        }
-        drawPath(mouth, MouthBlue)
     }
 }

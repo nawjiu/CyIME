@@ -108,8 +108,9 @@ private enum class HeixiuFace { CALM, HAPPY, SURPRISED }
 
 // 纯黑的团子、奶油色的大圆眼、蓝舌头：照动画里的黑咻来，没有尾巴、没有高光。
 private val Ink = Color(0xFF0E0F12)
-private val Cream = Color(0xFFF6F2D8)
-private val MouthBlue = Color(0xFF4FD6CE)
+private val Cream = Color(0xFFFBFBFB)
+private val EarGreen = Color(0xFFCDEB3B)
+private val MouthBlue = Color(0xFF7CD8F0)
 
 /**
  * 嘿咻。整层铺在键盘上，位置与尺寸都由删除键的矩形推出来，键多大它就多大。
@@ -129,16 +130,16 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
     var ready by remember { mutableStateOf(false) }
 
     val home = stage.deleteRect
-    // 椭圆身子：宽 2.32R、高 1.80R（明显扁于正圆），加上耳朵约 2.1R，按删除键的宽高各取一份，键窄键矮都不溢出。
-    val radius = if (home.width > 0f) minOf(home.width * 0.43f, home.height * 0.38f) else 0f
+    // 猫头身子：宽 2.06R、高 2.10R（含耳朵），按删除键的宽高各取一份，键窄键矮都不溢出。
+    val radius = if (home.width > 0f) minOf(home.width * 0.43f, home.height * 0.40f) else 0f
     // 跳跃速度（设置里的滑块，0.6~2 倍）：所有起跳、回位的时长都按它缩放。
     val speed = LocalKeyboardInputPreferences.current.heixiuJumpSpeed.coerceIn(0.6f, 2f)
     fun duration(base: Int) = (base / speed).toInt().coerceAtLeast(60)
 
-    /** 键里的落脚点：椭圆身子在键里垂直居中，耳朵刚好顶到键的上沿。 */
+    /** 键里的落脚点：整个猫头在键里垂直居中，耳朵顶到键的上沿。 */
     fun anchorOf(rect: Rect): Offset = Offset(
         rect.center.x - origin.x,
-        rect.center.y - origin.y + radius * 0.96f,
+        rect.center.y - origin.y + radius * 1.00f,
     )
 
     fun currentPosition(): Offset {
@@ -254,8 +255,8 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         val air = sin(PI.toFloat() * progress.coerceIn(0f, 1f))
         drawOval(
             color = Color.Black.copy(alpha = 0.20f - 0.10f * air),
-            topLeft = Offset(pos.x - radius * (0.95f - 0.25f * air), pos.y - radius * 0.09f),
-            size = Size(radius * (1.9f - 0.5f * air), radius * 0.20f),
+            topLeft = Offset(pos.x - radius * (0.92f - 0.25f * air), pos.y - radius * 0.09f),
+            size = Size(radius * (1.84f - 0.5f * air), radius * 0.20f),
         )
         val scaleY = squash
         val scaleX = 1f / sqrt(scaleY.coerceAtLeast(0.4f))
@@ -274,60 +275,74 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
  * 开心时吐一小点蓝舌头。动画里的黑咻没有尾巴、没有高光，这里也都不画。
  */
 private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look: Float) {
-    val rx = r * 1.16f
-    val ry = r * 0.90f
-    val cy = -ry           // 椭圆心：底边正好落在 y=0
+    val k = r
 
-    // 身体：一个完整的椭圆，没有平底、没有棱角
-    drawOval(Ink, topLeft = Offset(-rx, cy - ry), size = Size(rx * 2f, ry * 2f))
+    // 身子：猫头轮廓——宽圆底、两侧脸颊鼓出来、头顶两耳之间是浅弧，耳朵长在外角（不是正圆）
+    val body = Path().apply {
+        moveTo(-k * 0.86f, -k * 0.14f)
+        cubicTo(-k * 0.46f, k * 0.05f, k * 0.46f, k * 0.05f, k * 0.86f, -k * 0.14f)
+        cubicTo(k * 1.03f, -k * 0.30f, k * 1.06f, -k * 0.78f, k * 1.00f, -k * 1.12f)
+        cubicTo(k * 0.99f, -k * 1.26f, k * 0.97f, -k * 1.38f, k * 0.96f, -k * 1.44f)
+        lineTo(k * 0.93f, -k * 2.10f)
+        lineTo(k * 0.44f, -k * 1.66f)
+        cubicTo(k * 0.24f, -k * 1.76f, -k * 0.24f, -k * 1.76f, -k * 0.44f, -k * 1.66f)
+        lineTo(-k * 0.93f, -k * 2.10f)
+        lineTo(-k * 0.96f, -k * 1.44f)
+        cubicTo(-k * 0.97f, -k * 1.38f, -k * 0.99f, -k * 1.26f, -k * 1.00f, -k * 1.12f)
+        cubicTo(-k * 1.06f, -k * 0.78f, -k * 1.03f, -k * 0.30f, -k * 0.86f, -k * 0.14f)
+        close()
+    }
+    drawPath(body, Ink)
 
-    // 耳朵：头顶两侧的小尖耳，全身上下只有这两个尖角
+    // 内耳：荧光绿三角
     listOf(-1f, 1f).forEach { side ->
-        val ear = Path().apply {
-            moveTo(side * r * 0.22f, cy - ry * 0.74f)
-            lineTo(side * r * 0.42f, cy - ry * 1.32f)
-            lineTo(side * r * 0.78f, cy - ry * 0.60f)
+        val inner = Path().apply {
+            moveTo(side * k * 0.50f, -k * 1.56f)
+            lineTo(side * k * 0.90f, -k * 2.02f)
+            lineTo(side * k * 0.88f, -k * 1.50f)
             close()
         }
-        drawPath(ear, Ink)
+        drawPath(inner, EarGreen)
     }
 
-    // 眼睛：两只大圆眼，厚奶油色眼白 + 大黑瞳
-    val eyeR = r * 0.41f
-    val eyeX = r * 0.455f
-    val eyeY = cy + r * 0.14f
+    // 眼睛：巨大，厚白眼白 + 大黑瞳
+    val eyeR = k * 0.42f
+    val eyeX = k * 0.455f
+    val eyeY = -k * 1.02f
     val closed = face == HeixiuFace.HAPPY || blink > 0.6f
     listOf(-1f, 1f).forEach { side ->
         val ex = side * eyeX
         if (closed) {
-            val cr = eyeR * 0.78f
+            // 眯眼：一条压得很平的白色弧
+            val cr = eyeR * 0.92f
             drawArc(
                 color = Cream,
-                startAngle = 194f,
-                sweepAngle = 152f,
+                startAngle = 201f,
+                sweepAngle = 138f,
                 useCenter = false,
-                topLeft = Offset(ex - cr, eyeY - cr),
+                topLeft = Offset(ex - cr, eyeY + eyeR * 0.28f - cr),
                 size = Size(cr * 2f, cr * 2f),
-                style = Stroke(width = r * 0.10f, cap = StrokeCap.Round),
+                style = Stroke(width = k * 0.085f, cap = StrokeCap.Round),
             )
         } else {
-            val k = if (face == HeixiuFace.SURPRISED) 1.03f else 1f
-            drawCircle(Cream, radius = eyeR * k, center = Offset(ex, eyeY))
-            val pr = eyeR * if (face == HeixiuFace.SURPRISED) 0.40f else 0.52f
-            drawCircle(Ink, radius = pr, center = Offset(ex + look * eyeR * 0.18f, eyeY + eyeR * 0.02f))
+            val s = if (face == HeixiuFace.SURPRISED) 1.02f else 1f
+            drawCircle(Cream, radius = eyeR * s, center = Offset(ex, eyeY))
+            val pr = eyeR * if (face == HeixiuFace.SURPRISED) 0.44f else 0.57f
+            drawCircle(Ink, radius = pr, center = Offset(ex + look * eyeR * 0.16f, eyeY + eyeR * 0.02f))
         }
     }
 
-    // 嘴：一个倒三角，没有弧线
-    // 倒三角的顶角约 45°（底宽 = 高 × 0.82）
-    val my = cy + r * 0.62f
-    val mw = r * 0.107f
-    val mh = r * 0.26f
-    val mouth = Path().apply {
-        moveTo(-mw, my)
-        lineTo(mw, my)
-        lineTo(0f, my + mh)
-        close()
+    // 嘴：平时没有，只在做表情时出现的天蓝倒三角（顶角约 45°）
+    if (face != HeixiuFace.CALM) {
+        val my = -k * 0.62f
+        val mw = k * 0.16f
+        val mh = k * 0.38f
+        val mouth = Path().apply {
+            moveTo(-mw, my)
+            lineTo(mw, my)
+            lineTo(0f, my + mh)
+            close()
+        }
+        drawPath(mouth, MouthBlue)
     }
-    drawPath(mouth, MouthBlue)
 }

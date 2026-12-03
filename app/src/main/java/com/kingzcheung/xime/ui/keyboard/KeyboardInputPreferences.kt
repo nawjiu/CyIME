@@ -42,6 +42,10 @@ internal fun normalizeSymbolKeyHoldSeconds(value: Float): Float =
 internal fun normalizeSymbolLongPressSeconds(value: Float): Float =
     ((value.takeIf { it.isFinite() } ?: 0.5f).coerceIn(0.1f, 1f) * 20).roundToInt() / 20f
 
+/** 嘿咻跳跃速度：0.6~2 倍，每档 0.1，默认 1 倍。 */
+internal fun normalizeHeixiuJumpSpeed(value: Float): Float =
+    ((value.takeIf { it.isFinite() } ?: 1f).coerceIn(0.6f, 2f) * 10).roundToInt() / 10f
+
 /** 九键「下一项」拖到候选算拖动选词的距离：键盘区宽或高的 20%–80%，每档 10%，默认 50%（用户 10-25 定的一半）。 */
 /** 角标不透明度：10%~100%，按 5% 一档；读坏了当 100%（原样）。 */
 internal fun normalizeCornerHintOpacity(value: Float): Float =
@@ -97,6 +101,8 @@ data class KeyboardInputPreferences(
      * 只是显示层，删除、上滑清空、下滑撤回都照旧，见 [HeixiuStage]。
      */
     val heixiuBackspace: Boolean = false,
+    /** 嘿咻的跳跃速度（0.6~2 倍，默认 1）：只缩放起跳、回位的时长，不改变动效本身。 */
+    val heixiuJumpSpeed: Float = 1f,
     val handwritingPauseSeconds: Float = 0.5f,
     /** 手写边写边识别：每写完一笔就在后台先认，停顿一到直接出候选（默认关，见 HandwritingInputSession）。 */
     val handwritingRecognizeWhileWriting: Boolean = false,
@@ -423,7 +429,7 @@ data class KeyboardInputPreferences(
         const val CORNER_HINT_OPACITY_KEY = "corner_hint_opacity"
         const val HIDE_FUNCTION_KEY_HINTS_KEY = "hide_function_key_hints"
         internal val watchedKeys: Set<String> by lazy {
-            setOf(CORNER_SYMBOL_INPUT_KEY, KeyEffectPreferences.GLOW, KeyEffectPreferences.ANIMATION, SettingsPreferences.KEY_SHOW_PRESS_BUBBLE, HEIXIU_BACKSPACE_KEY,
+            setOf(CORNER_SYMBOL_INPUT_KEY, KeyEffectPreferences.GLOW, KeyEffectPreferences.ANIMATION, SettingsPreferences.KEY_SHOW_PRESS_BUBBLE, HEIXIU_BACKSPACE_KEY, HEIXIU_JUMP_SPEED_KEY,
                 SettingsPreferences.KEY_SHOW_PREEDIT_PREVIEW, SettingsPreferences.KEY_CANDIDATE_SWIPE_EXPAND, SettingsPreferences.KEY_SENTENCE_DRAG_EDIT, SettingsPreferences.KEY_INLINE_PREEDIT_PREVIEW, SettingsPreferences.KEY_PREEDIT_STYLE, SettingsPreferences.KEY_PREEDIT_ALIGN, SettingsPreferences.KEY_INPUT_TEXT_LOCATION,
                 SettingsPreferences.KEY_PREEDIT_BUBBLE_OPACITY, SettingsPreferences.KEY_PREEDIT_TONES,
                 com.kingzcheung.xime.settings.LetterSwipeBindings.CHINESE, com.kingzcheung.xime.settings.LetterSwipeBindings.ENGLISH,
@@ -461,6 +467,7 @@ data class KeyboardInputPreferences(
                 keyAnimationEnabled = KeyEffectPreferences.animationEnabled(prefs),
                 gapLight = com.kingzcheung.xime.settings.KeyGapLightPreferences.read(prefs),
                 heixiuBackspace = prefs.getBoolean(HEIXIU_BACKSPACE_KEY, false),
+                heixiuJumpSpeed = normalizeHeixiuJumpSpeed(prefs.getFloat(HEIXIU_JUMP_SPEED_KEY, 1f)),
                 // 过透时自动加深到在白底和黑底上都看得清键面文字。
                 frostedGlass = FrostedGlassPreferences.read(context, isDark)
                     .legibleForTheme(SettingsPreferences.getKeyboardTheme(context), isDark),
@@ -665,6 +672,7 @@ data class KeyboardInputPreferences(
             .putFloat(CORNER_HINT_OPACITY_KEY, normalizeCornerHintOpacity(cornerHintOpacity))
             .putBoolean(HIDE_FUNCTION_KEY_HINTS_KEY, hideFunctionKeyHints)
             .putBoolean(HEIXIU_BACKSPACE_KEY, heixiuBackspace)
+            .putFloat(HEIXIU_JUMP_SPEED_KEY, normalizeHeixiuJumpSpeed(heixiuJumpSpeed))
             .putBoolean(UPPERCASE_KEY_LABELS_KEY, uppercaseKeyLabels)
             .putBoolean(CHINESE_UPPERCASE_KEY_LABELS_KEY, chineseUppercaseKeyLabels)
             .putFloat("handwriting_pause_seconds_v2", normalizeHandwritingPause(handwritingPauseSeconds))

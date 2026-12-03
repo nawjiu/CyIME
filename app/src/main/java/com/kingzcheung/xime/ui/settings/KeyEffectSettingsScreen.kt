@@ -367,6 +367,10 @@ private fun HeixiuBackspaceSetting() {
     var enabled by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(prefs.getBoolean(HEIXIU_BACKSPACE_KEY, false))
     }
+    var speed by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(
+            com.kingzcheung.xime.ui.keyboard.normalizeHeixiuJumpSpeed(prefs.getFloat(HEIXIU_JUMP_SPEED_KEY, 1f)))
+    }
     val onChange: (Boolean) -> Unit = {
         enabled = it
         prefs.edit().putBoolean(HEIXIU_BACKSPACE_KEY, it).apply()
@@ -393,6 +397,48 @@ private fun HeixiuBackspaceSetting() {
                 )
             }
             Switch(checked = enabled, onCheckedChange = null)
+        }
+
+        // 跳跃速度：开关打开后才出现，改了立即生效（这个键在 watchedKeys 里，键盘会重读）。
+        if (enabled) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 16.dp),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
+            Column(modifier = Modifier.settingsSearchAnchor("嘿咻跳跃速度").padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "跳跃速度",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "%.1f×".format(speed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Text(
+                    text = "越大跳得越快，1.0× 是默认速度",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Slider(
+                    value = speed,
+                    onValueChange = {
+                        val v = com.kingzcheung.xime.ui.keyboard.normalizeHeixiuJumpSpeed(it)
+                        if (v != speed) {
+                            speed = v
+                            prefs.edit().putFloat(HEIXIU_JUMP_SPEED_KEY, v).apply()
+                        }
+                    },
+                    valueRange = 0.6f..2f,
+                    steps = 13
+                )
+            }
         }
     })
 }

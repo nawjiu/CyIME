@@ -4115,3 +4115,6 @@ Rime 官方五笔86，支持拼音反查。	Official Rime Wubi 86 with pinyin lo
 删除键角色	Delete key character
 嘿咻替删除键	Heixiu on the delete key
 删除键交给《罗小黑战记》的嘿咻：它会眨眼、做表情；按键时跳到刚按过的键上踩住，一直按就一路踩过去；停手 1 秒跳回删除键。删除、上滑清空、下滑撤回都照旧。	Hand the delete key over to Heixiu from The Legend of Hei: it blinks and pulls faces, hops onto each key you press and keeps hopping along as you type, and comes back to the delete key after a second without typing. Deleting, swipe-up to clear and swipe-down to undo all work as before.
+跳跃速度	Jump speed
+嘿咻跳跃速度	Heixiu jump speed
+越大跳得越快，1.0× 是默认速度	Higher is faster; 1.0× is the default

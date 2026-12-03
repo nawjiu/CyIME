@@ -284,18 +284,18 @@ private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look:
     // 耳朵：头顶两侧的小尖耳，全身上下只有这两个尖角
     listOf(-1f, 1f).forEach { side ->
         val ear = Path().apply {
-            moveTo(side * r * 0.26f, cy - ry * 0.72f)
-            lineTo(side * r * 0.58f, cy - ry * 1.30f)
-            lineTo(side * r * 0.86f, cy - ry * 0.62f)
+            moveTo(side * r * 0.22f, cy - ry * 0.74f)
+            lineTo(side * r * 0.42f, cy - ry * 1.32f)
+            lineTo(side * r * 0.78f, cy - ry * 0.60f)
             close()
         }
         drawPath(ear, Ink)
     }
 
     // 眼睛：两只大圆眼，厚奶油色眼白 + 大黑瞳
-    val eyeR = r * 0.40f
-    val eyeX = r * 0.44f
-    val eyeY = cy + r * 0.06f
+    val eyeR = r * 0.41f
+    val eyeX = r * 0.455f
+    val eyeY = cy + r * 0.14f
     val closed = face == HeixiuFace.HAPPY || blink > 0.6f
     listOf(-1f, 1f).forEach { side ->
         val ex = side * eyeX
@@ -313,15 +313,16 @@ private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look:
         } else {
             val k = if (face == HeixiuFace.SURPRISED) 1.03f else 1f
             drawCircle(Cream, radius = eyeR * k, center = Offset(ex, eyeY))
-            val pr = eyeR * if (face == HeixiuFace.SURPRISED) 0.46f else 0.62f
+            val pr = eyeR * if (face == HeixiuFace.SURPRISED) 0.40f else 0.52f
             drawCircle(Ink, radius = pr, center = Offset(ex + look * eyeR * 0.18f, eyeY + eyeR * 0.02f))
         }
     }
 
     // 嘴：一个倒三角，没有弧线
-    val my = cy + r * 0.72f
-    val mw = r * 0.13f
-    val mh = r * 0.16f
+    // 倒三角的顶角约 45°（底宽 = 高 × 0.82）
+    val my = cy + r * 0.62f
+    val mw = r * 0.107f
+    val mh = r * 0.26f
     val mouth = Path().apply {
         moveTo(-mw, my)
         lineTo(mw, my)

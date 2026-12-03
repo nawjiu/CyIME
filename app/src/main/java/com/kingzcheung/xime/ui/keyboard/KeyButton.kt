@@ -1276,7 +1276,13 @@ fun SwipeableIconKeyButton(
                             // 「嘿咻替删除键」：功能键、删除键也报位置，嘿咻就一直踩在刚按的键上。
                             heixiuStage?.onKeyPressed(buttonBounds)
                         },
-                        onPress = { isPressed = true; currentOnPress?.invoke() },
+                        onPress = {
+                            isPressed = true
+                            // 按下就报：按的是删除键就原地蹦一下，别的键就跳过去。
+                            // 连删时 onRepeat 会反复走这里，嘿咻那边按 240ms 节流。
+                            heixiuStage?.onKeyPressed(buttonBounds)
+                            currentOnPress?.invoke()
+                        },
                         onRelease = { isPressed = false; currentOnRelease?.invoke() },
                         onRepeat = currentOnLongClick?.let { { currentOnLongClick?.invoke(); Unit } },
                         onUp = (currentOnSwipeUp ?: currentOnSwipe)?.let {

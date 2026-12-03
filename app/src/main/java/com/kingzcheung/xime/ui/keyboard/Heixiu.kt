@@ -52,8 +52,6 @@ const val HEIXIU_BACKSPACE_KEY = "heixiu_backspace"
 /** 嘿咻跳跃速度（0.6~2 倍）的偏好键，设置里的滑块写它，键盘重读后立刻按新速度跳。 */
 const val HEIXIU_JUMP_SPEED_KEY = "heixiu_jump_speed"
 
-/** 换成不带尾巴的那套图（默认带尾巴）。 */
-const val HEIXIU_NO_TAIL_KEY = "heixiu_no_tail"
 
 /** 停手多久回删除键（用户要求 1 秒）。 */
 private const val IDLE_RETURN_MS = 1000L
@@ -73,6 +71,10 @@ class HeixiuStage {
     /** 每次要求回家 +1。 */
     var homeSeq by mutableStateOf(0)
         private set
+    /** 每次原地蹦一下 +1（按删除键本身时）。 */
+    var stompSeq by mutableStateOf(0)
+        private set
+    private var lastStompAt = 0L
     /** 站在删除键上：这时删除键的箭头淡出，让位给嘿咻。 */
     var isHome by mutableStateOf(true)
         private set
@@ -80,9 +82,13 @@ class HeixiuStage {
 
     fun onKeyPressed(rect: Rect) {
         if (rect.width <= 0f || rect.height <= 0f) return
-        // 按的是删除键本身：不跳到别处，原地蹦一下（它本来就在家）。
+        // 按的是删除键本身：站在上面就原地蹦一下，不在家就跳回来；连删时按节流，别一直抖。
         if (deleteRect.width > 0f && (rect.center - deleteRect.center).getDistance() < 2f) {
-            requestHome()
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastStompAt > 240) {
+                lastStompAt = now
+                if (isHome) stompSeq++ else requestHome()
+            }
             return
         }
         trail.add(rect)
@@ -112,21 +118,19 @@ fun rememberHeixiuStage(enabled: Boolean): HeixiuStage? {
 
 private enum class HeixiuFace { CALM, HAPPY, SURPRISED }
 
-// 两套成品图（用户自己画的）：带尾巴 336×235、不带尾巴 280×235，都是透明 PNG，
+// 成品图（用户自己画的，不带尾巴）：待机 / 眨眼 / 开心 / 惊讶，280×235 透明 PNG，
 // 放在 assets/heixiu/ 下，这里只负责挑哪张、画多大、画在哪。
-private class HeixiuFrames(context: Context, prefix: String, val width: Float, val height: Float) {
-    val idle: ImageBitmap = load(context, "heixiu/${prefix}idle.png")
-    val blink: ImageBitmap = load(context, "heixiu/${prefix}blink.png")
-    val happy: ImageBitmap = load(context, "heixiu/${prefix}happy.png")
-    val surprised: ImageBitmap = load(context, "heixiu/${prefix}surprised.png")
+private const val ART_W = 280f
+private const val ART_H = 235f
+
+private class HeixiuArt(context: Context) {
+    val idle: ImageBitmap = load(context, "heixiu/idle.png")
+    val blink: ImageBitmap = load(context, "heixiu/blink.png")
+    val happy: ImageBitmap = load(context, "heixiu/happy.png")
+    val surprised: ImageBitmap = load(context, "heixiu/surprised.png")
 
     private fun load(context: Context, path: String): ImageBitmap =
         BitmapFactory.decodeStream(context.applicationContext.assets.open(path)).asImageBitmap()
-}
-
-private class HeixiuArt(context: Context) {
-    val tailed = HeixiuFrames(context, "", 336f, 235f)
-    val tailless = HeixiuFrames(context, "notail_", 280f, 235f)
 }
 
 /**
@@ -147,13 +151,11 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
 
     val context = LocalContext.current
     val art = remember(context) { HeixiuArt(context) }
-    // 「不带尾巴」开关：两套图都打进包里，这里只是换一张用。
-    val frames = if (LocalKeyboardInputPreferences.current.heixiuNoTail) art.tailless else art.tailed
     val home = stage.deleteRect
 
-    // 宽按删除键取（键矮的时候再按高度兜底），高度比例跟着这套图走。
+    // 宽按删除键取（键矮的时候再按高度兜底），高度按图 280×235 的比例折算。
     val artW = if (home.width > 0f) maxOf(home.width, home.height * 0.92f) else 0f
-    val artH = artW * frames.height / frames.width
+    val artH = artW * ART_H / ART_W
     // 跳跃速度（设置里的滑块，0.6~2 倍）：所有起跳、回位的时长都按它缩放。
     val speed = LocalKeyboardInputPreferences.current.heixiuJumpSpeed.coerceIn(0.6f, 2f)
     fun duration(base: Int) = (base / speed).toInt().coerceAtLeast(60)
@@ -216,6 +218,12 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         hop(target, artH * 0.55f, duration((150 + distance / 6f).toInt().coerceIn(150, 320)))
     }
 
+    // 按删除键本身：原地蹦一下（脚不离窝）。
+    LaunchedEffect(stage.stompSeq) {
+        if (stage.stompSeq == 0 || !ready) return@LaunchedEffect
+        hop(currentPosition(), artH * 0.72f, duration(240))
+    }
+
     // 停手 1 秒：回家。
     LaunchedEffect(stage.pressSeq) {
         if (stage.pressSeq == 0) return@LaunchedEffect
@@ -273,10 +281,10 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         val scaleY = squash
         val scaleX = 1f / sqrt(scaleY.coerceAtLeast(0.4f))
         val bmp = when {
-            blink > 0.6f -> frames.blink
-            face == HeixiuFace.HAPPY -> frames.happy
-            face == HeixiuFace.SURPRISED -> frames.surprised
-            else -> frames.idle
+            blink > 0.6f -> art.blink
+            face == HeixiuFace.HAPPY -> art.happy
+            face == HeixiuFace.SURPRISED -> art.surprised
+            else -> art.idle
         }
         withTransform({
             translate(pos.x, pos.y)

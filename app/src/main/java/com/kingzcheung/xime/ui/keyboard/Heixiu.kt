@@ -54,9 +54,6 @@ private const val IDLE_RETURN_MS = 1000L
 /** 记住最后踩过的几个键：回删除键时按原路倒着踩回去，太长的队不记。 */
 private const val MAX_TRAIL = 12
 
-/** 回位时最多倒踩几个键，再多就直接跳回删除键，别让人等太久。 */
-private const val MAX_WALK_BACK = 2
-
 @Stable
 class HeixiuStage {
     /** 这一层（整块键盘）在窗口里的位置；键的位置都是窗口坐标，画的时候减掉它。 */
@@ -200,15 +197,11 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         stage.requestHome()
     }
 
-    // 回家：沿踩过的键倒着踩回去，最后落回删除键。
+    // 回家：从最后站着的那个键直接跳回删除键，不沿路倒踩。
     LaunchedEffect(stage.homeSeq) {
         if (stage.homeSeq == 0 || !ready) return@LaunchedEffect
-        val back = stage.trail.dropLast(1).takeLast(MAX_WALK_BACK).reversed()
-        for (rect in back) {
-            hop(anchorOf(rect), radius * 1.5f, 130)
-            delay(30)
-        }
-        hop(anchorOf(stage.deleteRect), radius * 2.0f, 200)
+        val distance = (anchorOf(stage.deleteRect) - currentPosition()).getDistance()
+        hop(anchorOf(stage.deleteRect), radius * 2.1f, (170 + distance / 5f).toInt().coerceIn(170, 320))
         stage.arrivedHome()
         face = HeixiuFace.CALM
         stage.trail.clear()

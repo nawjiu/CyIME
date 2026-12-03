@@ -16,8 +16,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -106,12 +108,10 @@ fun rememberHeixiuStage(enabled: Boolean): HeixiuStage? {
 
 private enum class HeixiuFace { CALM, HAPPY, SURPRISED }
 
-// 纯黑的身子、白眼球、黑瞳孔：和动画里一样，靠剪影和眼睛认人。
-private val Ink = Color(0xFF14151A)
-private val RimLight = Color(0xFF7E8AA8)
-private val EyeWhite = Color(0xFFFBFBFE)
-private val Pupil = Color(0xFF0A0A0E)
-private val Pink = Color(0xFFFF9AA8)
+// 纯黑的团子、奶油色的大圆眼、蓝舌头：照动画里的黑咻来，没有尾巴、没有高光。
+private val Ink = Color(0xFF0E0F12)
+private val Cream = Color(0xFFF6F2D8)
+private val Tongue = Color(0xFF4FD6CE)
 
 /**
  * 嘿咻。整层铺在键盘上，位置与尺寸都由删除键的矩形推出来，键多大它就多大。
@@ -131,12 +131,13 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
     var ready by remember { mutableStateOf(false) }
 
     val home = stage.deleteRect
-    val radius = if (home.width > 0f) minOf(home.width, home.height) * 0.29f else 0f
+    // 身宽 2.1R、身高 1.52R：矮胖的团子，按删除键的宽高取一个都放得下的 R。
+    val radius = if (home.width > 0f) minOf(home.width * 0.40f, home.height * 0.52f) else 0f
 
-    /** 键里的落脚点：键中间偏下，脚正好踩在键面上。 */
+    /** 键里的落脚点：键中间偏下，扁平的身子正好坐在键面上。 */
     fun anchorOf(rect: Rect): Offset = Offset(
         rect.center.x - origin.x,
-        rect.center.y - origin.y + rect.height * 0.24f,
+        rect.center.y - origin.y + rect.height * 0.12f,
     )
 
     fun currentPosition(): Offset {
@@ -171,8 +172,8 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         from = target
         to = target
         jumping = false
-        squash = 0.80f
-        animate(0.80f, 1f, animationSpec = spring(dampingRatio = 0.34f, stiffness = Spring.StiffnessMedium)) { v, _ -> squash = v }
+        squash = 0.82f
+        animate(0.82f, 1f, animationSpec = spring(dampingRatio = 0.36f, stiffness = Spring.StiffnessMedium)) { v, _ -> squash = v }
         face = HeixiuFace.CALM
     }
 
@@ -189,8 +190,7 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         val rect = stage.trail.lastOrNull() ?: stage.deleteRect
         val target = anchorOf(rect)
         val distance = (target - currentPosition()).getDistance()
-        // 远处的键跳久一点，近处干脆一点。
-        hop(target, radius * 2.0f, (150 + distance / 6f).toInt().coerceIn(150, 320))
+        hop(target, radius * 1.9f, (150 + distance / 6f).toInt().coerceIn(150, 320))
     }
 
     // 停手 1 秒：回家。
@@ -205,10 +205,10 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         if (stage.homeSeq == 0 || !ready) return@LaunchedEffect
         val back = stage.trail.dropLast(1).takeLast(MAX_WALK_BACK).reversed()
         for (rect in back) {
-            hop(anchorOf(rect), radius * 1.6f, 130)
+            hop(anchorOf(rect), radius * 1.5f, 130)
             delay(30)
         }
-        hop(anchorOf(stage.deleteRect), radius * 2.2f, 200)
+        hop(anchorOf(stage.deleteRect), radius * 2.0f, 200)
         stage.arrivedHome()
         face = HeixiuFace.CALM
         stage.trail.clear()
@@ -231,13 +231,14 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
             animate(1f, 0f, animationSpec = tween(140)) { v, _ -> blink = v }
             if (!stage.isHome || jumping) continue
             val roll = Random.nextInt(100)
-            if (roll < 10) {
+            if (roll < 8) {
                 face = HeixiuFace.SURPRISED
                 delay(650)
                 face = HeixiuFace.CALM
-            } else if (roll < 22) {
+            } else if (roll < 30) {
+                // 吐一下蓝舌头
                 face = HeixiuFace.HAPPY
-                delay(850)
+                delay(900)
                 face = HeixiuFace.CALM
             }
         }
@@ -255,9 +256,9 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         // 地面影子：跳在空中时收小、变淡。
         val air = sin(PI.toFloat() * progress.coerceIn(0f, 1f))
         drawOval(
-            color = Color.Black.copy(alpha = 0.18f - 0.09f * air),
-            topLeft = Offset(pos.x - radius * (0.95f - 0.3f * air), pos.y - radius * 0.13f),
-            size = Size(radius * (1.9f - 0.6f * air), radius * 0.26f),
+            color = Color.Black.copy(alpha = 0.20f - 0.10f * air),
+            topLeft = Offset(pos.x - radius * (1.05f - 0.3f * air), pos.y - radius * 0.10f),
+            size = Size(radius * (2.1f - 0.6f * air), radius * 0.22f),
         )
         val scaleY = squash
         val scaleX = 1f / sqrt(scaleY.coerceAtLeast(0.4f))
@@ -265,149 +266,80 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
             translate(pos.x, pos.y)
             scale(scaleX, scaleY, Offset.Zero)
         }) {
-            drawHeixiu(radius, face, blink, look, jumping)
+            drawHeixiu(radius, face, blink, look)
         }
-    }
-}
-
-/** 一条从粗到细的尾巴：沿二次贝塞尔撒一串圆点，末端自然收尖。 */
-private fun DrawScope.taperedTail(
-    x0: Float, y0: Float, cx: Float, cy: Float, x1: Float, y1: Float,
-    r0: Float, r1: Float, color: Color,
-) {
-    val steps = 22
-    for (i in steps downTo 0) {
-        val t = i / steps.toFloat()
-        val mt = 1f - t
-        val x = mt * mt * x0 + 2f * mt * t * cx + t * t * x1
-        val y = mt * mt * y0 + 2f * mt * t * cy + t * t * y1
-        drawCircle(color, radius = r0 + (r1 - r0) * t, center = Offset(x, y))
     }
 }
 
 /**
- * 画嘿咻本体，脚在 (0,0)：
- * 一个圆滚滚的黑身子、两只大圆眼（白眼球 + 大瞳孔 + 双高光）、一对小三角猫耳、一根上翘的细尾巴，
- * 左边一条很淡的轮廓光，让黑身子在深色键帽上也有形状。全部是圆和三角，没有外部图片。
+ * 画嘿咻本体，脚底在 (0,0)：
+ * 一张扁扁的黑团子脸 —— 上面圆、底下平，头顶两只小尖耳，两只超大的奶油色圆眼（厚眼白 + 大黑瞳），
+ * 开心时吐一小点蓝舌头。动画里的黑咻没有尾巴、没有高光，这里也都不画。
  */
-private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look: Float, jumping: Boolean) {
-    val cy = -r                 // 身体圆心
-    val rx = r * 1.02f
-    val ry = r
+private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look: Float) {
+    val h = r * 1.52f
+    val w = r * 2.10f
 
-    // 尾巴（先画，根藏在身子后面）
-    taperedTail(r * 0.92f, cy + r * 0.40f, r * 1.66f, cy + r * 0.06f, r * 1.30f, cy - r * 1.02f,
-        r * 0.125f, r * 0.026f, Ink)
+    // 身体：上圆下平
+    val body = Path().apply {
+        addRoundRect(
+            RoundRect(
+                rect = Rect(-w / 2f, -h, w / 2f, 0f),
+                topLeft = CornerRadius(h * 0.40f),
+                topRight = CornerRadius(h * 0.40f),
+                bottomRight = CornerRadius(h * 0.14f),
+                bottomLeft = CornerRadius(h * 0.14f),
+            ),
+        )
+    }
+    drawPath(body, Ink)
 
-    // 两只很小的小脚
-    drawOval(Ink, topLeft = Offset(-r * 0.54f, -r * 0.16f), size = Size(r * 0.44f, r * 0.20f))
-    drawOval(Ink, topLeft = Offset(r * 0.10f, -r * 0.16f), size = Size(r * 0.44f, r * 0.20f))
-
-    // 身子
-    drawOval(Ink, topLeft = Offset(-rx, cy - ry), size = Size(rx * 2f, ry * 2f))
-
-    // 耳朵：小三角猫耳，画在身子上面，尖露在头外
+    // 耳朵：头顶两侧的小尖耳
     listOf(-1f, 1f).forEach { side ->
-        val bx = side * r * 0.44f
         val ear = Path().apply {
-            moveTo(bx - side * r * 0.30f, cy - ry * 0.72f)
-            lineTo(side * r * 0.44f, -r * 2.44f)
-            lineTo(bx + side * r * 0.36f, cy - ry * 0.80f)
+            moveTo(side * r * 0.34f, -h + r * 0.30f)
+            lineTo(side * r * 0.66f, -h - r * 0.28f)
+            lineTo(side * r * 0.90f, -h + r * 0.36f)
             close()
         }
         drawPath(ear, Ink)
-        val inner = Path().apply {
-            moveTo(bx - side * r * 0.13f, cy - ry * 0.76f)
-            lineTo(side * r * 0.42f, -r * 2.20f)
-            lineTo(bx + side * r * 0.18f, cy - ry * 0.78f)
-            close()
-        }
-        drawPath(inner, RimLight.copy(alpha = 0.5f))
     }
 
-    // 头顶一撮呆毛
-    taperedTail(r * 0.02f, cy - ry * 0.96f, r * 0.22f, -r * 2.30f, r * 0.40f, -r * 2.06f,
-        r * 0.070f, r * 0.020f, Ink)
-
-    // 轮廓光：左上一条很淡的弧，把黑身子从深色键帽里托出来
-    drawArc(
-        color = RimLight.copy(alpha = 0.34f),
-        startAngle = 190.8f,
-        sweepAngle = 108f,
-        useCenter = false,
-        topLeft = Offset(-rx * 0.985f, cy - ry * 0.985f),
-        size = Size(rx * 1.97f, ry * 1.97f),
-        style = Stroke(width = r * 0.045f, cap = StrokeCap.Round),
-    )
-
-    // 小爪子：跳起来时举高
-    val armY = if (jumping) cy - r * 0.72f else cy + r * 0.16f
-    val armTilt = if (jumping) -48f else 20f
-    listOf(-1f, 1f).forEach { side ->
-        val armCx = side * r * (if (jumping) 1.04f else 0.98f)
-        rotate(armTilt * side, pivot = Offset(armCx, armY)) {
-            drawOval(
-                color = Ink,
-                topLeft = Offset(armCx - r * 0.14f, armY - r * 0.22f),
-                size = Size(r * 0.28f, r * 0.44f),
-            )
-        }
-    }
-
-    // 眼睛：大圆眼
-    val eyeR = r * 0.295f
-    val eyeX = r * 0.345f
-    val eyeY = cy + r * 0.03f
+    // 眼睛：大圆眼，厚奶油色眼白 + 大黑瞳
+    val eyeR = r * 0.355f
+    val eyeX = r * 0.365f
+    val eyeY = -h * 0.45f
     val closed = face == HeixiuFace.HAPPY || blink > 0.6f
     listOf(-1f, 1f).forEach { side ->
         val ex = side * eyeX
         if (closed) {
-            // 闭眼：一条白色的小弧
-            val cr = eyeR * 0.74f
+            val cr = eyeR * 0.80f
             drawArc(
-                color = EyeWhite,
-                startAngle = 208.8f,
-                sweepAngle = 122.4f,
+                color = Cream,
+                startAngle = 198f,
+                sweepAngle = 144f,
                 useCenter = false,
-                topLeft = Offset(ex - cr, eyeY + eyeR * 0.42f - cr),
+                topLeft = Offset(ex - cr, eyeY - cr),
                 size = Size(cr * 2f, cr * 2f),
-                style = Stroke(width = r * 0.075f, cap = StrokeCap.Round),
+                style = Stroke(width = r * 0.10f, cap = StrokeCap.Round),
             )
         } else {
-            val er = eyeR * if (face == HeixiuFace.SURPRISED) 1.1f else 1f
-            drawCircle(EyeWhite, radius = er, center = Offset(ex, eyeY))
-            val pr = er * if (face == HeixiuFace.SURPRISED) 0.5f else 0.74f
-            val px = ex + look * er * 0.28f
-            val py = eyeY + er * 0.05f
-            drawCircle(Pupil, radius = pr, center = Offset(px, py))
-            drawCircle(Color.White, radius = er * 0.25f, center = Offset(px - pr * 0.32f, py - pr * 0.36f))
-            drawCircle(Color.White.copy(alpha = 0.66f), radius = er * 0.11f, center = Offset(px + pr * 0.34f, py + pr * 0.32f))
+            val k = if (face == HeixiuFace.SURPRISED) 1.04f else 1f
+            drawCircle(Cream, radius = eyeR * k, center = Offset(ex, eyeY))
+            val pr = eyeR * if (face == HeixiuFace.SURPRISED) 0.52f else 0.66f
+            drawCircle(Ink, radius = pr, center = Offset(ex + look * eyeR * 0.20f, eyeY + eyeR * 0.03f))
         }
     }
 
-    // 嘴：平时不画，只在有表情时露一点
+    // 蓝舌头：只在开心时露一点
     if (face == HeixiuFace.HAPPY) {
-        drawArc(
-            color = Pink,
-            startAngle = 21.6f,
-            sweepAngle = 136.8f,
-            useCenter = false,
-            topLeft = Offset(-r * 0.12f, cy + r * 0.38f),
-            size = Size(r * 0.24f, r * 0.24f),
-            style = Stroke(width = r * 0.055f, cap = StrokeCap.Round),
-        )
-        listOf(-1f, 1f).forEach { side ->
-            drawOval(
-                color = Pink.copy(alpha = 0.26f),
-                topLeft = Offset(side * r * 0.68f - r * 0.15f, cy + r * 0.275f),
-                size = Size(r * 0.30f, r * 0.17f),
-            )
+        val ty = -h * 0.13f
+        val tongue = Path().apply {
+            moveTo(-r * 0.11f, ty - r * 0.16f)
+            lineTo(0f, ty + r * 0.10f)
+            lineTo(r * 0.11f, ty - r * 0.16f)
+            close()
         }
-    } else if (face == HeixiuFace.SURPRISED) {
-        drawOval(
-            color = Pink,
-            topLeft = Offset(-r * 0.085f, cy + r * 0.405f),
-            size = Size(r * 0.17f, r * 0.23f),
-        )
+        drawPath(tongue, Tongue)
     }
 }

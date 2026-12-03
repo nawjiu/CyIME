@@ -371,6 +371,9 @@ private fun HeixiuBackspaceSetting() {
         androidx.compose.runtime.mutableStateOf(
             com.kingzcheung.xime.ui.keyboard.normalizeHeixiuJumpSpeed(prefs.getFloat(HEIXIU_JUMP_SPEED_KEY, 1f)))
     }
+    var noTail by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(prefs.getBoolean(HEIXIU_NO_TAIL_KEY, false))
+    }
     val onChange: (Boolean) -> Unit = {
         enabled = it
         prefs.edit().putBoolean(HEIXIU_BACKSPACE_KEY, it).apply()
@@ -438,6 +441,37 @@ private fun HeixiuBackspaceSetting() {
                     valueRange = 0.6f..2f,
                     steps = 13
                 )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 16.dp),
+                thickness = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
+            // 不带尾巴：换一套图，两套都在包里，点一下就换。
+            Row(
+                modifier = Modifier.settingsSearchAnchor("嘿咻不带尾巴")
+                    .fillMaxWidth()
+                    .toggleable(value = noTail, role = Role.Switch, onValueChange = {
+                        noTail = it
+                        prefs.edit().putBoolean(HEIXIU_NO_TAIL_KEY, it).apply()
+                    })
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = "不带尾巴",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = "换成不带尾巴的那套图，两套都自带，随时换回来",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = noTail, onCheckedChange = null)
             }
         }
     })

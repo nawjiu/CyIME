@@ -461,7 +461,10 @@ fun KeyboardView(
     com.kingzcheung.xime.settings.KeysConfigHelper.cornerFullWidth = punctuationFull
     // 按住空格说话滑到右上角锁定：空格和键区右上角浮出的锁按钮共用这一份状态（SpaceVoiceLock）。
     val spaceVoiceLock = remember { SpaceVoiceLockState() }
+    // 「嘿咻替删除键」（按键效果里开关，默认关）：整块键盘共用这一层，键点下去就把位置报上来。
+    val heixiuStage = rememberHeixiuStage(inputPreferences.heixiuBackspace)
     CompositionLocalProvider(
+        LocalHeixiuStage provides heixiuStage,
         LocalInlineQuickActionEditor provides inlineEditor,
         LocalSpaceVoiceLock provides spaceVoiceLock,
         LocalKeyGapLightVoice provides gapLightVoice,
@@ -2076,6 +2079,10 @@ fun KeyboardView(
                 )
             }
             Box(Modifier.weight(1f).fillMaxWidth().testTag("keyboard-underlay")) {
+            // 「嘿咻替删除键」：画在所有键上面（zIndex 抬到同一层的其余内容之上），只画不改布局。
+            if (heixiuStage != null) {
+                HeixiuOverlay(heixiuStage, Modifier.matchParentSize().zIndex(8f))
+            }
             val clipboardPanel = LocalClipboardPanelExpansion.current
             val stableUnderlayState = if (clipboardPanel != null) {
                 val normal = state.copy(keyboardHeightDp = clipboardPanel.collapsedHeight)

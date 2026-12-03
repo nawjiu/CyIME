@@ -348,8 +348,53 @@ fun KeyEffectSettingsContent(
                     viewModel::setKeyGlowEnabled, viewModel::setKeyAnimationEnabled,
                     uiState.gapLight, viewModel::setGapLightEnabled, viewModel::setGapLight)
             }
+            item {
+                HeixiuBackspaceSetting()
+            }
         }
     }
+}
+
+/**
+ * 「嘿咻替删除键」（默认关）：删除键上的箭头交给罗小黑里的嘿咻。
+ * 和「录屏时包含按键音」一样直接读写这一项——这个键在 KeyboardInputPreferences.watchedKeys 里，
+ * 写进去键盘就会重读，不用退出设置页。
+ */
+@Composable
+private fun HeixiuBackspaceSetting() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = com.kingzcheung.xime.settings.SettingsPreferences.getPrefsPublic(context)
+    var enabled by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(prefs.getBoolean(HEIXIU_BACKSPACE_KEY, false))
+    }
+    val onChange: (Boolean) -> Unit = {
+        enabled = it
+        prefs.edit().putBoolean(HEIXIU_BACKSPACE_KEY, it).apply()
+    }
+    SettingsSection(title = "删除键角色", content = {
+        Row(
+            modifier = Modifier.settingsSearchAnchor("嘿咻替删除键")
+                .fillMaxWidth()
+                .toggleable(value = enabled, role = Role.Switch, onValueChange = onChange)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    text = "嘿咻替删除键",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "删除键交给《罗小黑战记》的嘿咻：它会眨眼、做表情；按键时跳到刚按过的键上踩住，" +
+                        "一直按就一路踩过去；停手 1 秒跳回删除键。删除、上滑清空、下滑撤回都照旧。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = enabled, onCheckedChange = null)
+        }
+    })
 }
 
 @Composable

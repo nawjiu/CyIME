@@ -1,5 +1,7 @@
 package com.kingzcheung.xime.ui.keyboard
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import com.kingzcheung.xime.ui.theme.KeyShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -394,6 +396,8 @@ fun SwipeableKeyButton(
     // 方向圆盘只在手指拂出去或按住一会儿后出现；快速点按不弹（用户 11-03：只点不拂时轮盘让打字发卡）。
     var discRevealed by remember { mutableStateOf(false) }
     var buttonBounds by remember { mutableStateOf(Rect.Zero) }
+    // 「嘿咻替删除键」：键盘开着这一层时，点过的键把位置报给它（关着时是 null，这一段什么都不做）。
+    val heixiuStage = LocalHeixiuStage.current
     // 浮标按这一刻按键的位置画，见 [LiveBounds]。
     val liveBounds = remember { LiveBounds() }
 
@@ -435,7 +439,11 @@ fun SwipeableKeyButton(
         val pick = ctrlShortcutLetter?.toString()
             ?: if (pairedLetterKeys && letters.length == 2 && ctrlTargets?.ctrl == true)
             letters[if (ctrlTapFraction[0] < 0.5f) 0 else 1].toString() else letters
-        if (ctrlTargets?.ctrlTap(pick) != true) onClick()
+        if (ctrlTargets?.ctrlTap(pick) != true) {
+            onClick()
+            // 「嘿咻替删除键」：这个键上屏了就跳过去踩住，位置用键自己报的外框。
+            heixiuStage?.onKeyPressed(buttonBounds)
+        }
     }
     val letterGlideOwnsDrag = LocalLetterGlide.current && letterGroup?.singleOrNull()?.lowercaseChar()?.let { it in 'a'..'z' } == true
     val reserveDragForGlide = letterGlideOwnsDrag || t9GlideOwnsDrag
@@ -1199,6 +1207,14 @@ fun SwipeableIconKeyButton(
     var isPressed by remember { mutableStateOf(false) }
     var flickPreview by remember { mutableStateOf<KeyFlickPreview?>(null) }
     var buttonBounds by remember { mutableStateOf(Rect(0f, 0f, 0f, 0f)) }
+    // 「嘿咻替删除键」：删除键要报位置给嘿咻当窝；嘿咻蹲着的时候箭头淡出，把键面让出来。
+    val heixiuStage = LocalHeixiuStage.current
+    val heixiuAtHome = heixiuStage != null && deleteKey && heixiuStage.isHome
+    val heixiuIconAlpha by animateFloatAsState(
+        targetValue = if (heixiuAtHome) 0f else 1f,
+        animationSpec = tween(160),
+        label = "heixiuDeleteIcon",
+    )
     val liveBounds = remember { LiveBounds() }
     val keyLabelFontFamily = AppFonts.keyLabelFontFamily
     val density = LocalDensity.current
@@ -1255,7 +1271,11 @@ fun SwipeableIconKeyButton(
             .pointerInput(Unit) {
                 detectRepeatingKeyGestures {
                     RepeatingKeyActions(
-                        onTap = { currentOnClick() },
+                        onTap = {
+                            currentOnClick()
+                            // 「嘿咻替删除键」：功能键、删除键也报位置，嘿咻就一直踩在刚按的键上。
+                            heixiuStage?.onKeyPressed(buttonBounds)
+                        },
                         onPress = { isPressed = true; currentOnPress?.invoke() },
                         onRelease = { isPressed = false; currentOnRelease?.invoke() },
                         onRepeat = currentOnLongClick?.let { { currentOnLongClick?.invoke(); Unit } },
@@ -1279,6 +1299,8 @@ fun SwipeableIconKeyButton(
             .onGloballyPositioned { coordinates ->
                 buttonBounds = coordinates.boundsInRoot()
                 liveBounds.coordinates = coordinates
+                // 删除键把位置报给嘿咻：这个框就是它蹲着的地方，回位时跳回这里。
+                if (deleteKey) heixiuStage?.deleteRect = buttonBounds
             }
             .padding(visualPadding ?: scaledKeyVisualPadding())
             .then(if (honeycombEdge != null) Modifier.honeycombCap() else Modifier)
@@ -1297,7 +1319,7 @@ fun SwipeableIconKeyButton(
         val hintOffset = KeyboardKeyMetrics.hintOffsetDp(maxHeight.value, hintSize, density.fontScale, contentScale).dp
         val hintFits = KeyboardKeyMetrics.hintClearsIcon(hintOffset.value, hintSize, density.fontScale, renderedIconSize.value)
         Box(Modifier.fillMaxSize().graphicsLayer {
-            alpha = 1f - (flickPreview?.progress ?: 0f)
+            alpha = (1f - (flickPreview?.progress ?: 0f)) * heixiuIconAlpha
         }, contentAlignment = Alignment.Center) {
         Icon(
             painter = icon,

@@ -129,7 +129,7 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
     var ready by remember { mutableStateOf(false) }
 
     val home = stage.deleteRect
-    // 椭圆身子：宽 2.08R、高 1.92R，加上耳朵总共 2.21R，按删除键的宽高各取一份，键窄键矮都不溢出。
+    // 椭圆身子：宽 2.32R、高 1.80R（明显扁于正圆），加上耳朵约 2.1R，按删除键的宽高各取一份，键窄键矮都不溢出。
     val radius = if (home.width > 0f) minOf(home.width * 0.43f, home.height * 0.38f) else 0f
     // 跳跃速度（设置里的滑块，0.6~2 倍）：所有起跳、回位的时长都按它缩放。
     val speed = LocalKeyboardInputPreferences.current.heixiuJumpSpeed.coerceIn(0.6f, 2f)
@@ -274,8 +274,8 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
  * 开心时吐一小点蓝舌头。动画里的黑咻没有尾巴、没有高光，这里也都不画。
  */
 private fun DrawScope.drawHeixiu(r: Float, face: HeixiuFace, blink: Float, look: Float) {
-    val rx = r * 1.04f
-    val ry = r * 0.96f
+    val rx = r * 1.16f
+    val ry = r * 0.90f
     val cy = -ry           // 椭圆心：底边正好落在 y=0
 
     // 身体：一个完整的椭圆，没有平底、没有棱角

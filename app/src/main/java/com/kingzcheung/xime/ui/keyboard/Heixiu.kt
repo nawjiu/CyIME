@@ -42,7 +42,7 @@ import kotlin.random.Random
  * 停手 1 秒后沿踩过的键跳回删除键，继续蹲在那儿。开关只是个显示层：删除、上滑清空、下滑撤回
  * 都还是原来那个删除键，一个字都没改。
  *
- * 整层只在一个地方画（[KeyboardLayoutScreen]），键的位置由键自己上报（[HeixiuStage.onKeyPressed]），
+ * 整层只在一个地方画（[KeyboardView] 的键盘层里），键的位置由键自己上报（[HeixiuStage.onKeyPressed]），
  * 所以 26 键、14 键、九键、符号页按键都会跳；删除键的位置由删除键自己上报（[HeixiuStage.deleteRect]）。
  */
 const val HEIXIU_BACKSPACE_KEY = "heixiu_backspace"
@@ -54,7 +54,7 @@ private const val IDLE_RETURN_MS = 1000L
 private const val MAX_TRAIL = 12
 
 /** 回位时最多倒踩几个键，再多就直接跳回删除键，别让人等太久。 */
-private const val MAX_WALK_BACK = 3
+private const val MAX_WALK_BACK = 2
 
 @Stable
 class HeixiuStage {
@@ -133,7 +133,7 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
     var ready by remember { mutableStateOf(false) }
 
     val home = stage.deleteRect
-    val radius = if (home.width > 0f) minOf(home.width, home.height) * 0.32f else 0f
+    val radius = if (home.width > 0f) minOf(home.width, home.height) * 0.34f else 0f
 
     /** 键里的落脚点：键中间偏下一点，脚正好踩在键面上。 */
     fun anchorOf(rect: Rect): Offset = Offset(
@@ -208,10 +208,10 @@ fun HeixiuOverlay(stage: HeixiuStage, modifier: Modifier = Modifier) {
         if (stage.homeSeq == 0 || !ready) return@LaunchedEffect
         val back = stage.trail.dropLast(1).takeLast(MAX_WALK_BACK).reversed()
         for (rect in back) {
-            hop(anchorOf(rect), radius * 1.6f, 150)
+            hop(anchorOf(rect), radius * 1.6f, 130)
             delay(30)
         }
-        hop(anchorOf(stage.deleteRect), radius * 2.2f, 220)
+        hop(anchorOf(stage.deleteRect), radius * 2.2f, 200)
         stage.arrivedHome()
         face = HeixiuFace.CALM
         stage.trail.clear()

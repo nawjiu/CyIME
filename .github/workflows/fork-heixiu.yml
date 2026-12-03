@@ -108,18 +108,15 @@ jobs:
       - name: Compile Kotlin (fast fail)
         run: ./gradlew :app:compileReleaseKotlin --no-daemon --stacktrace -x prepareOfflineTranslateLibraries
 
-      - name: Build release APK (arm64-v8a)
+      - name: Build release APK
         run: |
           # 上游 models Release 里的离线翻译预编译库已经 404（libcytranslate-*），release 构建会因为
           # 校验不到它直接失败；跳过这个下载任务，包就不带离线翻译引擎，其余功能不受影响。
-          VERSION_ARGS="-PversionCode=${{ env.VERSION_CODE }} -PversionName=${{ env.VERSION_NAME }} -x prepareOfflineTranslateLibraries"
-          # 手机上用的都是 arm64，先只编这一个架构省一半以上时间；万一注入的 ABI 参数被
-          # splits 挡住导致配置失败，再退回编全部架构。
-          if ! ./gradlew assembleRelease --no-daemon --stacktrace \
-              -Pandroid.injected.build.abi=arm64-v8a $VERSION_ARGS; then
-            echo "::warning::arm64-only build failed, retrying with every ABI"
-            ./gradlew assembleRelease --no-daemon --stacktrace $VERSION_ARGS
-          fi
+          # 不用 -Pandroid.injected.build.abi：那样 AGP 不往 outputs 里落 APK。splits 会按架构各出一个。
+          ./gradlew assembleRelease --no-daemon --stacktrace \
+            -PversionCode=${{ env.VERSION_CODE }} \
+            -PversionName=${{ env.VERSION_NAME }} \
+            -x prepareOfflineTranslateLibraries
 
       - name: Collect APKs
         run: |
